@@ -109,6 +109,13 @@ class NavigationSettingsCard extends formattingSettings.SimpleCard {
     value: false
   });
 
+  showFilterStatus = new formattingSettings.ToggleSwitch({
+    name: "showFilterStatus",
+    displayName: "Show Filter Status",
+    description: "Muestra el estado del filtro debajo del selector de período.",
+    value: true
+  });
+
   slices: formattingSettings.Slice[] = [
     this.enableDateInputs,
     this.enableMonthNavigation,
@@ -117,7 +124,8 @@ class NavigationSettingsCard extends formattingSettings.SimpleCard {
     this.showGranularityQuarter,
     this.showGranularityMonth,
     this.showGranularityDay,
-    this.showMonthSelectionBadge
+    this.showMonthSelectionBadge,
+    this.showFilterStatus
   ];
 }
 

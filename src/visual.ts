@@ -153,6 +153,7 @@ export class Visual implements IVisual {
         showGranularityMonth: this.formattingSettings.navigationCard.showGranularityMonth.value,
         showGranularityDay: this.formattingSettings.navigationCard.showGranularityDay.value,
         showMonthSelectionBadge: this.formattingSettings.navigationCard.showMonthSelectionBadge.value,
+        showFilterStatus: this.formattingSettings.navigationCard.showFilterStatus.value,
       } as AppProps)
     );
   }

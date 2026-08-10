@@ -3,7 +3,8 @@ import {
   clampRangeToLimits,
   getAdjacentRange,
   getCalendarPeriodRange,
-  getRange
+  getRange,
+  formatCalendarPeriod
 } from "../src/core/presets";
 import { getSyncedDateRange } from "../src/core/sync";
 
@@ -35,6 +36,7 @@ assert.equal(iso(bounded.to), "2026-02-28");
 
 const currentHalfYear = getRange("thisPeriod", "H");
 assert.equal(currentHalfYear.from.getMonth(), new Date().getMonth() < 6 ? 0 : 6);
+assert.equal(formatCalendarPeriod(new Date(2025, 7, 1), "M"), "ago 25");
 
 const syncedDataView = { metadata: { objects: { general: { filter: {
   $schema: "https://powerbi.com/product/schema#advanced",

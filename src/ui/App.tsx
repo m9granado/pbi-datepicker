@@ -37,6 +37,7 @@ export interface AppProps {
   showGranularityMonth?: boolean;
   showGranularityDay?: boolean;
   showMonthSelectionBadge?: boolean;
+  showFilterStatus?: boolean;
 }
 
 // Picks a sensible active granularity when the current one has been hidden
@@ -78,6 +79,7 @@ export const App: React.FC<AppProps> = (props) => {
     showGranularityMonth = true,
     showGranularityDay = true,
     showMonthSelectionBadge,
+    showFilterStatus = true,
     showThisPeriod = true,
     showPrevPeriod = true,
     periodContrastColor
@@ -159,15 +161,6 @@ export const App: React.FC<AppProps> = (props) => {
   return (
     <div className="pbi-datepicker card" style={containerStyle}>
 
-      <FilterBadge
-        mode={state.mode}
-        from={state.from}
-        to={state.to}
-        presetLabel={state.presetId === "thisPeriod" ? "Este período" : state.presetId === "prevPeriod" ? "Período anterior" : undefined}
-        selectedMonthsCount={state.selectedMonths?.length}
-        onClear={clearFilter}
-      />
-
       {/* Date Range Inputs */}
       {enableDateInputs && (
         <DateInputs
@@ -215,6 +208,15 @@ export const App: React.FC<AppProps> = (props) => {
           monthsForward={6}
         />
       )}
+
+      {showFilterStatus && <FilterBadge
+        mode={state.mode}
+        from={state.from}
+        to={state.to}
+        presetLabel={state.presetId === "thisPeriod" ? "Este período" : state.presetId === "prevPeriod" ? "Período anterior" : undefined}
+        selectedMonthsCount={state.selectedMonths?.length}
+        onClear={clearFilter}
+      />}
 
       {/* Activity Log */}
       {showLog && <ActivityLog logs={logs} />}

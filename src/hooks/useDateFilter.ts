@@ -78,9 +78,11 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
     setState(prev => {
       if (!syncedRange) {
         if (!prev.from && !prev.to) return prev;
+        addLog("Filtro sincronizado eliminado: Todo el período");
         return { ...prev, mode: "range", from: undefined, to: undefined, presetId: undefined, selectedMonths: [] };
       }
       if (prev.from?.getTime() === syncedRange.from.getTime() && prev.to?.getTime() === syncedRange.to.getTime()) return prev;
+      addLog(`Filtro sincronizado recibido: ${formatDateDMY(syncedRange.from)} - ${formatDateDMY(syncedRange.to)}`);
       return {
         ...prev,
         mode: "range",

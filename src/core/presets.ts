@@ -136,5 +136,6 @@ export function formatCalendarPeriod(date: Date, granularity: CalendarGranularit
   if (granularity === "H") return `H${date.getMonth() < 6 ? 1 : 2} ${date.getFullYear()}`;
   if (granularity === "Q") return `Q${Math.floor(date.getMonth() / 3) + 1} ${date.getFullYear()}`;
   if (granularity === "D") return new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "short", year: "numeric" }).format(date);
-  return new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(date);
+  const month = new Intl.DateTimeFormat("es-CL", { month: "short" }).format(date).replace(".", "");
+  return `${month} ${String(date.getFullYear()).slice(-2)}`;
 }

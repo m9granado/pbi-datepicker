@@ -14,6 +14,8 @@ A custom Power BI visual: a date range picker with quick presets, month/year mul
 - **Configurable via format pane** — colores de contraste, fuentes, restricciones de fecha y log de actividad.
 - **Sincronización entre páginas** — DateX respeta la sincronización nativa de filtros de Power BI. Activa “Sincronizar segmentadores” en el panel correspondiente para compartir el filtro entre páginas; el visual no puede activar esa opción por código.
 
+Para verificar la sincronización: selecciona DateX, abre **Ver > Sincronizar segmentadores**, activa **Sincronizar** en cada hoja objetivo y usa el mismo campo de fecha en todas ellas. Si activas el registro de actividad, DateX mostrará cuándo recibe un filtro sincronizado.
+
 ## Installation
 
 1. Grab the latest `.pbiviz` from [Releases](../../releases/latest).

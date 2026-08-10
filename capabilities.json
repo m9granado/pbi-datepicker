@@ -43,6 +43,7 @@
         "showGranularityMonth": { "type": { "bool": true } },
         "showGranularityDay": { "type": { "bool": true } },
         "showMonthSelectionBadge": { "type": { "bool": true } }
+        ,"showFilterStatus": { "type": { "bool": true } }
       }
     },
     "presets": {
