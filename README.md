@@ -6,12 +6,13 @@ A custom Power BI visual: a date range picker with quick presets, month/year mul
 
 ## Features
 
-- **Acción rápida CP & PP** — Botones inteligentes **CP** (Este Período: Año Actual / Mes Actual / Hoy) y **PP** (Período Anterior: Año Anterior / Mes Pasado / Ayer) situados junto a la selección de granularidad, adaptables automáticamente según Y/M/D y con color de contraste personalizable.
+- **Acción rápida CP & PP** — Botones inteligentes **CP** (Este Período) y **PP** (Período Anterior), adaptables automáticamente según Y/H/Q/M/D y con color de contraste personalizable.
 - **Manual date range** — desde/hasta con auto-swap si las fechas se ingresan invertidas.
-- **Navegación por Año/Mes/Día** — conmutador de granularidad Y/M/D con navegación de períodos.
+- **Navegación por Año/Semestre/Trimestre/Mes/Día** — conmutador Y/H/Q/M/D; H y Q usan períodos calendario.
 - **Multi-month selection** — selección múltiple de meses o año completo mediante diálogo nativo de Power BI.
 - **Period comparisons** — MTD vs PMTD, Año contra Año (YoY), YTD vs YTD.
 - **Configurable via format pane** — colores de contraste, fuentes, restricciones de fecha y log de actividad.
+- **Sincronización entre páginas** — DateX respeta la sincronización nativa de filtros de Power BI. Activa “Sincronizar segmentadores” en el panel correspondiente para compartir el filtro entre páginas; el visual no puede activar esa opción por código.
 
 ## Installation
 

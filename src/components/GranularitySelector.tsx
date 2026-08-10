@@ -1,12 +1,14 @@
 import * as React from "react";
 
-export type GranularityMode = "Y" | "M" | "D";
+export type GranularityMode = "Y" | "H" | "Q" | "M" | "D";
 
 export interface GranularitySelectorProps {
   activeMode: GranularityMode;
   onModeChange: (mode: GranularityMode) => void;
   disabled?: boolean;
   showYear?: boolean;
+  showHalfYear?: boolean;
+  showQuarter?: boolean;
   showMonth?: boolean;
   showDay?: boolean;
 }
@@ -54,11 +56,15 @@ export const GranularitySelector: React.FC<GranularitySelectorProps> = React.mem
   onModeChange,
   disabled = false,
   showYear = true,
+  showHalfYear = true,
+  showQuarter = true,
   showMonth = true,
   showDay = true
 }) => {
   const allModes: { id: GranularityMode; label: string; tooltip: string; visible: boolean }[] = [
     { id: "Y", label: "Y", tooltip: "Navegar por Años (Year)", visible: showYear },
+    { id: "H", label: "H", tooltip: "Navegar por Semestres (H1/H2)", visible: showHalfYear },
+    { id: "Q", label: "Q", tooltip: "Navegar por Trimestres (Q1-Q4)", visible: showQuarter },
     { id: "M", label: "M", tooltip: "Navegar por Meses (Month)", visible: showMonth },
     { id: "D", label: "D", tooltip: "Navegar por Días (Day)", visible: showDay }
   ];

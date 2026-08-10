@@ -3,7 +3,7 @@ import powerbi from "powerbi-visuals-api";
 import { formatMonthYear, isRangeMatch, toISOInput } from "../utils/dateHelpers";
 import { GranularitySelector, GranularityMode } from "./GranularitySelector";
 import { MonthPickerDialog, PeriodPickerResult } from "../dialogs/MonthPickerDialog";
-import { PresetId, getRange, getAdjacentRange, isRangeOutOfBounds } from "../core/presets";
+import { PresetId, getRange, getAdjacentRange, isRangeOutOfBounds, formatCalendarPeriod } from "../core/presets";
 
 export interface MonthSelectorProps {
   host: powerbi.extensibility.visual.IVisualHost;
@@ -17,6 +17,8 @@ export interface MonthSelectorProps {
   disabled?: boolean;
   granularity?: GranularityMode;
   showGranularityYear?: boolean;
+  showGranularityHalfYear?: boolean;
+  showGranularityQuarter?: boolean;
   showGranularityMonth?: boolean;
   showGranularityDay?: boolean;
   activePresetId?: PresetId;
@@ -178,6 +180,8 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
   disabled = false,
   granularity = "M",
   showGranularityYear = true,
+  showGranularityHalfYear = true,
+  showGranularityQuarter = true,
   showGranularityMonth = true,
   showGranularityDay = true,
   activePresetId,
@@ -218,13 +222,7 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
       return formatMonthYear(targetDate, 'es-CL');
     }
     const targetDate = navMonth || new Date();
-    if (granularity === "Y") {
-      return targetDate.getFullYear().toString();
-    }
-    if (granularity === "D") {
-      return new Intl.DateTimeFormat('es-CL', { day: '2-digit', month: 'short', year: 'numeric' }).format(targetDate);
-    }
-    return formatMonthYear(targetDate, 'es-CL');
+    return formatCalendarPeriod(targetDate, granularity);
   };
 
   // Disabled state must mirror the *prospective* range navigation would
@@ -279,9 +277,9 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
 
     const dialogTitle = granularity === "Y"
       ? "Seleccionar Año"
-      : (granularity === "D" ? "Seleccionar Día" : "Seleccionar Mes");
+      : (granularity === "H" ? "Seleccionar Semestre" : (granularity === "Q" ? "Seleccionar Trimestre" : (granularity === "D" ? "Seleccionar Día" : "Seleccionar Mes")));
 
-    const dialogHeight = granularity === "D" ? 380 : (granularity === "Y" ? 340 : 420);
+    const dialogHeight = granularity === "D" ? 380 : (granularity === "Y" || granularity === "H" || granularity === "Q" ? 340 : 420);
 
     const currentDateStr = (from || navMonth || new Date()).toISOString();
 
@@ -379,6 +377,8 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
           onModeChange={onGranularityChange}
           disabled={disabled}
           showYear={showGranularityYear}
+          showHalfYear={showGranularityHalfYear}
+          showQuarter={showGranularityQuarter}
           showMonth={showGranularityMonth}
           showDay={showGranularityDay}
         />

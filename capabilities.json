@@ -38,6 +38,8 @@
         "enableDateInputs": { "type": { "bool": true } },
         "enableMonthNavigation": { "type": { "bool": true } },
         "showGranularityYear": { "type": { "bool": true } },
+        "showGranularityHalfYear": { "type": { "bool": true } },
+        "showGranularityQuarter": { "type": { "bool": true } },
         "showGranularityMonth": { "type": { "bool": true } },
         "showGranularityDay": { "type": { "bool": true } },
         "showMonthSelectionBadge": { "type": { "bool": true } }

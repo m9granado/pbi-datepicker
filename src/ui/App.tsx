@@ -8,6 +8,7 @@ import {
   PresetButtons,
   MonthSelector,
   ActivityLog,
+  FilterBadge,
   GranularityMode
 } from "../components";
 import { getDisplayToDate } from "../utils/dateHelpers";
@@ -31,6 +32,8 @@ export interface AppProps {
   enableDateInputs?: boolean;
   enableMonthNavigation?: boolean;
   showGranularityYear?: boolean;
+  showGranularityHalfYear?: boolean;
+  showGranularityQuarter?: boolean;
   showGranularityMonth?: boolean;
   showGranularityDay?: boolean;
   showMonthSelectionBadge?: boolean;
@@ -42,13 +45,17 @@ export interface AppProps {
 const resolveGranularity = (
   current: GranularityMode | undefined,
   showYear: boolean,
+  showHalfYear: boolean,
+  showQuarter: boolean,
   showMonth: boolean,
   showDay: boolean
 ): GranularityMode => {
-  const visible = { Y: showYear, M: showMonth, D: showDay };
+  const visible: Record<GranularityMode, boolean> = { Y: showYear, H: showHalfYear, Q: showQuarter, M: showMonth, D: showDay };
   if (current && visible[current]) return current;
   if (showMonth) return "M";
   if (showYear) return "Y";
+  if (showHalfYear) return "H";
+  if (showQuarter) return "Q";
   if (showDay) return "D";
   return "M";
 };
@@ -66,6 +73,8 @@ export const App: React.FC<AppProps> = (props) => {
     enableDateInputs,
     enableMonthNavigation,
     showGranularityYear = true,
+    showGranularityHalfYear = true,
+    showGranularityQuarter = true,
     showGranularityMonth = true,
     showGranularityDay = true,
     showMonthSelectionBadge,
@@ -108,7 +117,7 @@ export const App: React.FC<AppProps> = (props) => {
   // Get display date for "to" field (handles "today" logic)
   const displayToDate = getDisplayToDate(state.to, state.presetId);
 
-  const effectiveGranularity = resolveGranularity(state.granularity, showGranularityYear, showGranularityMonth, showGranularityDay);
+  const effectiveGranularity = resolveGranularity(state.granularity, showGranularityYear, showGranularityHalfYear, showGranularityQuarter, showGranularityMonth, showGranularityDay);
 
   // Container styles: transparent background so Power BI background shines through
   const containerStyle: React.CSSProperties = {
@@ -150,6 +159,15 @@ export const App: React.FC<AppProps> = (props) => {
   return (
     <div className="pbi-datepicker card" style={containerStyle}>
 
+      <FilterBadge
+        mode={state.mode}
+        from={state.from}
+        to={state.to}
+        presetLabel={state.presetId === "thisPeriod" ? "Este período" : state.presetId === "prevPeriod" ? "Período anterior" : undefined}
+        selectedMonthsCount={state.selectedMonths?.length}
+        onClear={clearFilter}
+      />
+
       {/* Date Range Inputs */}
       {enableDateInputs && (
         <DateInputs
@@ -174,6 +192,8 @@ export const App: React.FC<AppProps> = (props) => {
           maxDate={maxDate}
           granularity={effectiveGranularity}
           showGranularityYear={showGranularityYear}
+          showGranularityHalfYear={showGranularityHalfYear}
+          showGranularityQuarter={showGranularityQuarter}
           showGranularityMonth={showGranularityMonth}
           showGranularityDay={showGranularityDay}
           activePresetId={state.presetId}

@@ -79,6 +79,18 @@ class NavigationSettingsCard extends formattingSettings.SimpleCard {
     value: true
   });
 
+  showGranularityHalfYear = new formattingSettings.ToggleSwitch({
+    name: "showGranularityHalfYear",
+    displayName: "Show 'H' (Half-Year) Option",
+    value: true
+  });
+
+  showGranularityQuarter = new formattingSettings.ToggleSwitch({
+    name: "showGranularityQuarter",
+    displayName: "Show 'Q' (Quarter) Option",
+    value: true
+  });
+
   showGranularityMonth = new formattingSettings.ToggleSwitch({
     name: "showGranularityMonth",
     displayName: "Show 'M' (Month) Option",
@@ -101,6 +113,8 @@ class NavigationSettingsCard extends formattingSettings.SimpleCard {
     this.enableDateInputs,
     this.enableMonthNavigation,
     this.showGranularityYear,
+    this.showGranularityHalfYear,
+    this.showGranularityQuarter,
     this.showGranularityMonth,
     this.showGranularityDay,
     this.showMonthSelectionBadge

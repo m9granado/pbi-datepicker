@@ -1,7 +1,7 @@
 import * as React from "react";
 import powerbi from "powerbi-visuals-api";
 import { applyDateBetween, clearDateFilter, applyMultipleDateRanges, ColumnTarget } from "../core/filters";
-import { getRange, PresetId, DateRange, getAdjacentRange, isRangeOutOfBounds, clampRangeToLimits } from "../core/presets";
+import { getRange, PresetId, DateRange, getAdjacentRange, isRangeOutOfBounds, clampRangeToLimits, getCalendarPeriodRange } from "../core/presets";
 import { formatDateDMY, ensureValidDateRange } from "../utils/dateHelpers";
 
 import { GranularityMode } from "../components/GranularitySelector";
@@ -199,21 +199,7 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
         to = range.to;
       } else {
         const refDate = prev.navMonth || prev.from || new Date();
-        if (mode === "Y") {
-          const year = refDate.getFullYear();
-          from = new Date(year, 0, 1);
-          to = new Date(year, 11, 31, 23, 59, 59, 999);
-        } else if (mode === "D") {
-          from = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), 0, 0, 0, 0);
-          to = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate(), 23, 59, 59, 999);
-        } else {
-          // Month (M)
-          const year = refDate.getFullYear();
-          const month = refDate.getMonth();
-          const lastDay = new Date(year, month + 1, 0).getDate();
-          from = new Date(year, month, 1);
-          to = new Date(year, month, lastDay, 23, 59, 59, 999);
-        }
+        ({ from, to } = getCalendarPeriodRange(refDate, mode));
         activePresetId = undefined;
       }
 
@@ -346,7 +332,15 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
   }, [host, target, minDate, maxDate, addLog]);
 
   const applyPeriodResultFromDialog = React.useCallback((result: PeriodPickerResult) => {
-    if (result.granularity === "Y" && result.selectedYear !== undefined) {
+    if ((result.granularity === "H" || result.granularity === "Q") && result.selectedPeriodStart) {
+      const periodStart = new Date(result.selectedPeriodStart + "T00:00:00");
+      const { from, to } = clampRangeToLimits(getCalendarPeriodRange(periodStart, result.granularity), minDate, maxDate);
+      if (target) {
+        applyDateBetween({ host, target }, from, to);
+        addLog(`Período seleccionado desde modal: ${result.granularity}`);
+      }
+      setState(prev => ({ ...prev, granularity: result.granularity, mode: "navigation", from, to, presetId: undefined, navMonth: from, selectedMonths: [] }));
+    } else if (result.granularity === "Y" && result.selectedYear !== undefined) {
       const year = result.selectedYear;
       const { from, to } = clampRangeToLimits(
         { from: new Date(year, 0, 1, 0, 0, 0, 0), to: new Date(year, 11, 31, 23, 59, 59, 999) },

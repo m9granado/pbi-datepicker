@@ -24,6 +24,7 @@
     "src/ui/App.tsx",
     "src/core/presets.ts",
     "src/core/filters.ts",
+    "src/core/sync.ts",
     "src/utils/dateHelpers.ts",
     "src/hooks/useDateFilter.ts",
     "src/hooks/useClickOutside.ts",

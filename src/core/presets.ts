@@ -11,50 +11,35 @@ export const toStartOfWeek = (d: Date) => {
     return toStartOfDay(new Date(new Date(d).setDate(diff)));
 }
 
-export function getRange(presetId: PresetId, granularity: "Y" | "M" | "D" = "M"): { from: Date; to: Date } {
+export type CalendarGranularity = "Y" | "H" | "Q" | "M" | "D";
+
+export function getCalendarPeriodRange(date: Date, granularity: CalendarGranularity): DateRange {
+  const year = date.getFullYear();
+  if (granularity === "Y") return { from: new Date(year, 0, 1), to: new Date(year, 11, 31, 23, 59, 59, 999) };
+  if (granularity === "H") {
+    const startMonth = date.getMonth() < 6 ? 0 : 6;
+    return { from: new Date(year, startMonth, 1), to: new Date(year, startMonth + 6, 0, 23, 59, 59, 999) };
+  }
+  if (granularity === "Q") {
+    const startMonth = Math.floor(date.getMonth() / 3) * 3;
+    return { from: new Date(year, startMonth, 1), to: new Date(year, startMonth + 3, 0, 23, 59, 59, 999) };
+  }
+  if (granularity === "D") return { from: toStartOfDay(date), to: toEndOfDay(date) };
+  return { from: new Date(year, date.getMonth(), 1), to: new Date(year, date.getMonth() + 1, 0, 23, 59, 59, 999) };
+}
+
+export function getRange(presetId: PresetId, granularity: CalendarGranularity = "M"): DateRange {
   const now = new Date();
-  const today0 = toStartOfDay(now);
   switch (presetId) {
     case "thisPeriod": {
-      if (granularity === "Y") {
-        return {
-          from: new Date(now.getFullYear(), 0, 1),
-          to: new Date(now.getFullYear(), 11, 31, 23, 59, 59, 999)
-        };
-      }
-      if (granularity === "D") {
-        return { from: today0, to: toEndOfDay(now) };
-      }
-      // Default M (Month)
-      const lastDay = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
-      return {
-        from: new Date(now.getFullYear(), now.getMonth(), 1),
-        to: new Date(now.getFullYear(), now.getMonth(), lastDay, 23, 59, 59, 999)
-      };
+      return getCalendarPeriodRange(now, granularity);
     }
     case "prevPeriod": {
-      if (granularity === "Y") {
-        return {
-          from: new Date(now.getFullYear() - 1, 0, 1),
-          to: new Date(now.getFullYear() - 1, 11, 31, 23, 59, 59, 999)
-        };
-      }
-      if (granularity === "D") {
-        const y = addDays(today0, -1);
-        return { from: y, to: toEndOfDay(y) };
-      }
-      // Default M (Month)
-      const prevMonth = now.getMonth() - 1;
-      const prevYear = prevMonth < 0 ? now.getFullYear() - 1 : now.getFullYear();
-      const adjustedMonth = prevMonth < 0 ? 11 : prevMonth;
-      const lastDayOfPrevMonth = new Date(prevYear, adjustedMonth + 1, 0).getDate();
-      return {
-        from: new Date(prevYear, adjustedMonth, 1),
-        to: new Date(prevYear, adjustedMonth, lastDayOfPrevMonth, 23, 59, 59, 999)
-      };
+      const previous = new Date(now.getFullYear(), now.getMonth() - (granularity === "H" ? 6 : granularity === "Q" ? 3 : granularity === "Y" ? 12 : granularity === "D" ? 0 : 1), now.getDate() - (granularity === "D" ? 1 : 0));
+      return getCalendarPeriodRange(previous, granularity);
     }
     default:
-      return { from: today0, to: toEndOfDay(now) };
+      return getCalendarPeriodRange(now, "D");
   }
 }
 
@@ -69,7 +54,7 @@ export function formatBadge(from?: Date, to?: Date, locale: string = "es-CL"): s
   return `${fmt.format(from)} – ${fmt.format(to)}`;
 }
 
-export type NavGranularity = "Y" | "M" | "D";
+export type NavGranularity = CalendarGranularity;
 
 // Single source of truth for "what's the next/previous period" so navigation
 // (useDateFilter) and the disabled-button heuristic (MonthSelector) can never
@@ -96,14 +81,8 @@ export function getAdjacentRange(
         to: new Date(newDate.getFullYear(), newDate.getMonth(), newDate.getDate(), 23, 59, 59, 999)
       };
     }
-    // Month (M): jump 1 year, staying on the same month index
-    const newYear = refDate.getFullYear() + direction;
-    const month = refDate.getMonth();
-    const lastDay = new Date(newYear, month + 1, 0).getDate();
-    return {
-      from: new Date(newYear, month, 1, 0, 0, 0, 0),
-      to: new Date(newYear, month, lastDay, 23, 59, 59, 999)
-    };
+    const next = new Date(refDate.getFullYear() + direction, refDate.getMonth(), refDate.getDate());
+    return getCalendarPeriodRange(next, granularity);
   }
 
   // step === "period"
@@ -114,6 +93,8 @@ export function getAdjacentRange(
       to: new Date(newYear, 11, 31, 23, 59, 59, 999)
     };
   }
+  if (granularity === "H") return getCalendarPeriodRange(new Date(refDate.getFullYear(), refDate.getMonth() + direction * 6, 1), "H");
+  if (granularity === "Q") return getCalendarPeriodRange(new Date(refDate.getFullYear(), refDate.getMonth() + direction * 3, 1), "Q");
   if (granularity === "D") {
     const newDate = new Date(refDate.getFullYear(), refDate.getMonth(), refDate.getDate() + direction);
     return {
@@ -148,4 +129,12 @@ export function clampRangeToLimits(range: DateRange, minDate?: Date, maxDate?: D
   const from = minDate && range.from < minDate ? new Date(minDate.getTime()) : range.from;
   const to = maxDate && range.to > maxDate ? new Date(maxDate.getTime()) : range.to;
   return { from, to };
+}
+
+export function formatCalendarPeriod(date: Date, granularity: CalendarGranularity): string {
+  if (granularity === "Y") return String(date.getFullYear());
+  if (granularity === "H") return `H${date.getMonth() < 6 ? 1 : 2} ${date.getFullYear()}`;
+  if (granularity === "Q") return `Q${Math.floor(date.getMonth() / 3) + 1} ${date.getFullYear()}`;
+  if (granularity === "D") return new Intl.DateTimeFormat("es-CL", { day: "2-digit", month: "short", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("es-CL", { month: "long", year: "numeric" }).format(date);
 }

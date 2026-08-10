@@ -8,11 +8,13 @@ import { YearGrid } from "../components/YearGrid";
 import { DayPickerGrid } from "../components/DayPickerGrid";
 import { GranularityMode } from "../components/GranularitySelector";
 import { toISOInput } from "../utils/dateHelpers";
+import { getCalendarPeriodRange, isRangeOutOfBounds } from "../core/presets";
 
 export interface PeriodPickerResult {
   selectedMonths?: string[];
   selectedYear?: number;
   selectedDate?: string;
+  selectedPeriodStart?: string;
   granularity?: GranularityMode;
 }
 
@@ -47,6 +49,10 @@ const MonthPickerContent: React.FC<{
   const initialDateObj = initialState.currentDate ? new Date(initialState.currentDate) : new Date();
   const [selectedDate, setSelectedDate] = React.useState<Date | undefined>(
     granularity === "D" ? initialDateObj : undefined
+  );
+  const [periodYear, setPeriodYear] = React.useState(initialYear);
+  const [selectedPeriodStart, setSelectedPeriodStart] = React.useState<string | undefined>(
+    (granularity === "H" || granularity === "Q") ? toISOInput(initialDateObj) : undefined
   );
 
   const minDateObj = initialState.minDate ? new Date(initialState.minDate + "T00:00:00") : undefined;
@@ -119,6 +125,13 @@ const MonthPickerContent: React.FC<{
     onChange({ selectedDate: toISOInput(date), granularity: "D" });
   };
 
+  const handleSelectPeriod = (month: number) => {
+    const start = new Date(periodYear, month, 1);
+    const value = toISOInput(start);
+    setSelectedPeriodStart(value);
+    onChange({ selectedPeriodStart: value, granularity });
+  };
+
   const clear = () => {
     if (granularity === "Y") {
       setSelectedYear(undefined);
@@ -126,6 +139,9 @@ const MonthPickerContent: React.FC<{
     } else if (granularity === "D") {
       setSelectedDate(undefined);
       onChange({ selectedDate: undefined, granularity: "D" });
+    } else if (granularity === "H" || granularity === "Q") {
+      setSelectedPeriodStart(undefined);
+      onChange({ selectedPeriodStart: undefined, granularity });
     } else {
       setSelectedMonths([]);
       onChange({ selectedMonths: [], granularity: "M" });
@@ -140,6 +156,9 @@ const MonthPickerContent: React.FC<{
       return selectedDate
         ? `Día ${new Intl.DateTimeFormat('es-CL', { day: 'numeric', month: 'short', year: 'numeric' }).format(selectedDate)}`
         : 'Selecciona un día';
+    }
+    if (granularity === "H" || granularity === "Q") {
+      return selectedPeriodStart ? `Seleccionado: ${granularity}` : `Selecciona un ${granularity === "H" ? "semestre" : "trimestre"}`;
     }
     return selectedMonths.length > 0
       ? `${selectedMonths.length} mes${selectedMonths.length > 1 ? 'es' : ''} seleccionado${selectedMonths.length > 1 ? 's' : ''}`
@@ -214,6 +233,26 @@ const MonthPickerContent: React.FC<{
             maxDate={maxDateObj}
           />
         )}
+
+        {(granularity === "H" || granularity === "Q") && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <button type="button" onClick={() => setPeriodYear(year => year - 1)}>‹</button>
+              <strong>{periodYear}</strong>
+              <button type="button" onClick={() => setPeriodYear(year => year + 1)}>›</button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${granularity === "H" ? 2 : 2}, 1fr)`, gap: 8 }}>
+              {Array.from({ length: granularity === "H" ? 2 : 4 }, (_, index) => {
+                const start = new Date(periodYear, index * (granularity === "H" ? 6 : 3), 1);
+                const range = getCalendarPeriodRange(start, granularity);
+                const disabled = isRangeOutOfBounds(range, minDateObj, maxDateObj);
+                const selected = selectedPeriodStart === toISOInput(start);
+                const label = `${granularity}${index + 1} ${periodYear}`;
+                return <button key={label} type="button" disabled={disabled} onClick={() => handleSelectPeriod(start.getMonth())} style={{ padding: '16px 8px', borderRadius: 6, border: selected ? '1px solid #007AFF' : '1px solid #E0E0E0', background: selected ? '#007AFF' : '#FAFAFA', color: selected ? '#FFFFFF' : '#333333', opacity: disabled ? 0.4 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>{label}</button>;
+              })}
+            </div>
+          </div>
+        )}
       </div>
 
       <div style={{
@@ -245,6 +284,8 @@ export class MonthPickerDialog {
     } else if (initialGranularity === "D") {
       const initialDateStr = state.currentDate ? state.currentDate.split('T')[0] : toISOInput(new Date());
       initialResult.selectedDate = initialDateStr;
+    } else if (initialGranularity === "H" || initialGranularity === "Q") {
+      initialResult.selectedPeriodStart = state.currentDate ? state.currentDate.split('T')[0] : toISOInput(new Date());
     } else {
       initialResult.selectedMonths = state.selectedMonths || [];
     }

@@ -5,7 +5,8 @@
   "description": "Date range picker custom visual",
   "scripts": {
     "build": "pbiviz package",
-    "start": "pbiviz start"
+    "start": "pbiviz start",
+    "test": "tsc --target ES2017 --module commonjs --esModuleInterop --skipLibCheck --outDir .tmp/datex-tests tests/presets.test.ts && node .tmp/datex-tests/tests/presets.test.js"
   },
   "dependencies": {
     "powerbi-models": "^1.15.2",

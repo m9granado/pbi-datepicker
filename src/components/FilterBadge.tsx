@@ -89,11 +89,9 @@ export const FilterBadge: React.FC<FilterBadgeProps> = React.memo(({
   selectedMonthsCount,
   onClear
 }) => {
-  // Don't show badge if no filter is active
-  if (mode === 'range' && !from && !to) return null;
-
   let icon = <FilterIcon />;
   let label = "";
+  const isAllPeriods = mode === 'range' && !from && !to;
 
   switch (mode) {
     case 'preset':
@@ -121,6 +119,9 @@ export const FilterBadge: React.FC<FilterBadgeProps> = React.memo(({
         label = `Desde ${formatDateDMY(from)}`;
       } else if (to) {
         label = `Hasta ${formatDateDMY(to)}`;
+      } else {
+        icon = <CalendarIcon />;
+        label = "Todo el período";
       }
       break;
   }
@@ -133,7 +134,7 @@ export const FilterBadge: React.FC<FilterBadgeProps> = React.memo(({
         <span style={styles.icon}>{icon}</span>
         <span style={styles.text} title={label}>{label}</span>
       </div>
-      <button
+      {!isAllPeriods && <button
         type="button"
         onClick={onClear}
         style={styles.clearButton}
@@ -141,7 +142,7 @@ export const FilterBadge: React.FC<FilterBadgeProps> = React.memo(({
         aria-label="Limpiar filtro actual"
       >
         ×
-      </button>
+      </button>}
     </div>
   );
 });
