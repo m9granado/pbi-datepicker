@@ -1,5 +1,6 @@
 /// <reference types="powerbi-visuals-api" />
 import powerbi from "powerbi-visuals-api";
+import { FilterType } from "powerbi-models";
 import { DateRange, toStartOfDay, toEndOfDay } from "./presets";
 
 export interface ColumnTarget { table: string; column: string }
@@ -21,7 +22,13 @@ export function applyDateBetween(ctx: FilterCtx, from: Date, to: Date) {
   const endOfDay = toEndOfDay(to);
   
   const filter = {
-    $schema: "https://powerbi.com/product/schema#advanced",
+    // Must be http (not https) — this is Power BI's own AdvancedFilter
+    // schema identifier (see AdvancedFilter.schemaUrl in powerbi-models),
+    // not a resource being fetched. Using https here silently breaks the
+    // filter: Power BI doesn't recognize the schema and no-ops the call.
+    // eslint-disable-next-line powerbi-visuals/no-http-string
+    $schema: "http://powerbi.com/product/schema#advanced",
+    filterType: FilterType.Advanced,
     target: {
       table: ctx.target.table,
       column: ctx.target.column
@@ -39,6 +46,7 @@ export function applyDateBetween(ctx: FilterCtx, from: Date, to: Date) {
     ]
   };
 
+  console.log("[DateX][diag] applyJsonFilter target =", JSON.stringify(ctx.target), "filter =", JSON.stringify(filter));
   ctx.host.applyJsonFilter(filter, "general", "filter", powerbi.FilterAction.merge);
 }
 

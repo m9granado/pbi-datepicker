@@ -1,3 +1,4 @@
+import { FilterType } from "powerbi-models";
 import { toEndOfDay } from "../utils/dateHelpers";
 import { ColumnTarget } from "./filters";
 
@@ -16,16 +17,60 @@ function parseFilterDate(value: unknown, endOfDay: boolean): Date | undefined {
   return endOfDay ? toEndOfDay(date) : date;
 }
 
-/** Reads DateX's persisted advanced filter without applying a new one. */
-export function getSyncedDateRange(dataView: any, target?: ColumnTarget): SyncedDateRange | undefined {
-  const stored = dataView?.metadata?.objects?.general?.filter;
-  const filter = Array.isArray(stored) ? stored[0] : stored;
-  if (!filter || filter.$schema !== "https://powerbi.com/product/schema#advanced") return undefined;
-  if (target && (filter.target?.table !== target.table || filter.target?.column !== target.column)) return undefined;
+function normalize(value: unknown): string {
+  return typeof value === "string" ? value.trim().toLowerCase() : "";
+}
+
+function targetsMatch(filterTarget: any, target: ColumnTarget): boolean {
+  return normalize(filterTarget?.table) === normalize(target.table)
+    && normalize(filterTarget?.column) === normalize(target.column);
+}
+
+// Accept both http/https schema URLs and FilterType enum/string
+function isAdvancedFilter(filter: any): boolean {
+  if (!filter || typeof filter !== "object") return false;
+  if (filter.filterType === 0 || filter.filterType === "Advanced" || filter.filterType === FilterType.Advanced) return true;
+  if (typeof filter.$schema === "string" && /^https?:\/\/powerbi\.com\/product\/schema#advanced$/i.test(filter.$schema)) return true;
+  if (typeof filter.schemaUrl === "string" && /^https?:\/\/powerbi\.com\/product\/schema#advanced$/i.test(filter.schemaUrl)) return true;
+  return false;
+}
+
+function toRange(filter: any, source: string, target?: ColumnTarget): SyncedDateRange | undefined {
+  if (!isAdvancedFilter(filter)) return undefined;
+  // A persisted visual filter must identify the same model column.  Without
+  // this guard, an unrelated advanced filter in options.jsonFilters could be
+  // shown as DateX's selection and prevent the configured default preset.
+  if (target && !targetsMatch(filter.target, target)) {
+    return undefined;
+  }
 
   const from = parseFilterDate(filter.conditions?.find((c: any) => c.operator === "GreaterThanOrEqual")?.value, false);
   const to = parseFilterDate(filter.conditions?.find((c: any) => c.operator === "LessThanOrEqual")?.value, true);
-  if (!from || !to) return undefined;
+  if (!from || !to) {
+    return undefined;
+  }
   const key = `${from.getFullYear()}-${from.getMonth()}-${from.getDate()}|${to.getFullYear()}-${to.getMonth()}-${to.getDate()}`;
   return { from, to, key };
+}
+
+/**
+ * Reads DateX's active advanced filter from dataView metadata or options.jsonFilters.
+ */
+export function getSyncedDateRange(dataView: any, target?: ColumnTarget, jsonFilters?: any[]): SyncedDateRange | undefined {
+  // 1. Check dataView.metadata.objects.general.filter
+  const objects = dataView?.metadata?.objects;
+  const stored = objects?.general?.filter;
+  const filter = Array.isArray(stored) ? stored[0] : stored;
+  const viaMetadata = toRange(filter, "dataView.metadata.objects", target);
+  if (viaMetadata) return viaMetadata;
+
+  // 2. Check options.jsonFilters
+  if (Array.isArray(jsonFilters)) {
+    for (const jf of jsonFilters) {
+      const viaJson = toRange(jf, "options.jsonFilters", target);
+      if (viaJson) return viaJson;
+    }
+  }
+
+  return undefined;
 }

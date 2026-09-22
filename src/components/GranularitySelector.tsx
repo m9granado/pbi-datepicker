@@ -11,6 +11,7 @@ export interface GranularitySelectorProps {
   showQuarter?: boolean;
   showMonth?: boolean;
   showDay?: boolean;
+  fontSize?: number;
 }
 
 const styles: { [key: string]: React.CSSProperties } = {
@@ -28,13 +29,10 @@ const styles: { [key: string]: React.CSSProperties } = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '19px',
-    height: '19px',
     borderRadius: '4px',
     border: 'none',
     background: 'transparent',
     color: '#666666',
-    fontSize: '0.65rem',
     fontWeight: 600,
     cursor: 'pointer',
     transition: 'all 0.15s ease-in-out',
@@ -59,7 +57,8 @@ export const GranularitySelector: React.FC<GranularitySelectorProps> = React.mem
   showHalfYear = true,
   showQuarter = true,
   showMonth = true,
-  showDay = true
+  showDay = true,
+  fontSize
 }) => {
   const allModes: { id: GranularityMode; label: string; tooltip: string; visible: boolean }[] = [
     { id: "Y", label: "Y", tooltip: "Navegar por Años (Year)", visible: showYear },
@@ -73,12 +72,23 @@ export const GranularitySelector: React.FC<GranularitySelectorProps> = React.mem
   // Nothing to choose between - no point showing a single-option radio group.
   if (modes.length <= 1) return null;
 
+  // Native <button> elements don't reliably inherit font-size from ancestors
+  // across hosts (Power BI's own canvas styles can win over CSS em/rem
+  // inheritance on form controls) - compute explicit px from the configured
+  // base size instead of relying on the cascade.
+  const baseSize = fontSize && fontSize > 0 ? fontSize : 12;
+  const sizePx = Math.round(baseSize * 1.6);
+
   return (
     <div style={styles.container} role="radiogroup" aria-label="Granularidad de navegación">
       {modes.map(mode => {
         const isActive = activeMode === mode.id;
         const btnStyle: React.CSSProperties = {
           ...styles.button,
+          width: `${sizePx}px`,
+          height: `${sizePx}px`,
+          fontFamily: 'inherit',
+          fontSize: `${Math.round(baseSize * 0.65)}px`,
           ...(isActive ? styles.buttonActive : {}),
           ...(disabled ? styles.buttonDisabled : {})
         };

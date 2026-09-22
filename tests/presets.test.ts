@@ -4,7 +4,8 @@ import {
   getAdjacentRange,
   getCalendarPeriodRange,
   getRange,
-  formatCalendarPeriod
+  formatCalendarPeriod,
+  inferGranularity
 } from "../src/core/presets";
 import { getSyncedDateRange } from "../src/core/sync";
 
@@ -51,5 +52,40 @@ assert.equal(iso(synced!.from), "2026-07-01");
 assert.equal(iso(synced!.to), "2026-09-30");
 assert.equal(getSyncedDateRange(syncedDataView, { table: "Calendar", column: "Other" }), undefined);
 assert.equal(getSyncedDateRange({ metadata: { objects: { general: { filter: null } } } }, { table: "Calendar", column: "Date" }), undefined);
+
+// Test options.jsonFilters fallback
+const dvWithoutFilter = { metadata: { objects: { general: { fontSize: 10 } } } };
+const jsonFilters = [
+  {
+    $schema: "http://powerbi.com/product/schema#advanced",
+    filterType: 0,
+    target: { table: "Calendar", column: "Date" },
+    conditions: [
+      { operator: "GreaterThanOrEqual", value: "2026-08-01T00:00:00.000Z" },
+      { operator: "LessThanOrEqual", value: "2026-08-31T23:59:59.999Z" }
+    ]
+  }
+];
+const syncedFromJson = getSyncedDateRange(dvWithoutFilter, { table: "Calendar", column: "Date" }, jsonFilters);
+assert.equal(iso(syncedFromJson!.from), "2026-08-01");
+
+// Ignore advanced filters that do not explicitly target DateX's bound column.
+assert.equal(getSyncedDateRange(dvWithoutFilter, { table: "Calendar", column: "Date" }, [{
+  $schema: "http://powerbi.com/product/schema#advanced",
+  conditions: jsonFilters[0].conditions
+}]), undefined);
+assert.equal(getSyncedDateRange(dvWithoutFilter, { table: "Calendar", column: "Date" }, [{
+  ...jsonFilters[0],
+  target: { table: "Calendar", column: "Other" }
+}]), undefined);
+
+// Test inferGranularity
+assert.equal(inferGranularity(new Date(2024, 0, 1), new Date(2024, 11, 31, 23, 59, 59)), "Y");
+assert.equal(inferGranularity(new Date(2024, 0, 1), new Date(2024, 5, 30, 23, 59, 59)), "H");
+assert.equal(inferGranularity(new Date(2024, 6, 1), new Date(2024, 11, 31, 23, 59, 59)), "H");
+assert.equal(inferGranularity(new Date(2024, 3, 1), new Date(2024, 5, 30, 23, 59, 59)), "Q");
+assert.equal(inferGranularity(new Date(2024, 4, 1), new Date(2024, 4, 31, 23, 59, 59)), "M");
+assert.equal(inferGranularity(new Date(2024, 4, 15), new Date(2024, 4, 15, 23, 59, 59)), "D");
+assert.equal(inferGranularity(new Date(2024, 0, 1), new Date(2025, 0, 1)), undefined);
 
 console.log("DateX period calculations passed.");

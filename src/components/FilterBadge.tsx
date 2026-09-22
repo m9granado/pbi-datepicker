@@ -9,6 +9,7 @@ export interface FilterBadgeProps {
   presetLabel?: string;
   selectedMonthsCount?: number;
   onClear: () => void;
+  fontSize?: number;
 }
 
 const styles: { [key: string]: React.CSSProperties } = {
@@ -31,8 +32,8 @@ const styles: { [key: string]: React.CSSProperties } = {
     fontWeight: 500
   },
   icon: {
-    width: '14px',
-    height: '14px',
+    width: '1em',
+    height: '1em',
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center'
@@ -47,33 +48,31 @@ const styles: { [key: string]: React.CSSProperties } = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    width: '18px',
-    height: '18px',
     border: 'none',
     background: 'transparent',
     color: '#007AFF',
     cursor: 'pointer',
     borderRadius: '50%',
     transition: 'all 0.15s ease',
-    fontSize: '14px',
+    fontFamily: 'inherit',
     lineHeight: 1
   }
 };
 
 const FilterIcon: React.FC = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"></polygon>
   </svg>
 );
 
 const ComparisonIcon: React.FC = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <path d="M18 20V10M12 20V4M6 20v-6"></path>
   </svg>
 );
 
 const CalendarIcon: React.FC = () => (
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+  <svg width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
     <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
     <line x1="16" y1="2" x2="16" y2="6"></line>
     <line x1="8" y1="2" x2="8" y2="6"></line>
@@ -87,8 +86,19 @@ export const FilterBadge: React.FC<FilterBadgeProps> = React.memo(({
   to,
   presetLabel,
   selectedMonthsCount,
-  onClear
+  onClear,
+  fontSize
 }) => {
+  // Native <button> elements don't reliably inherit font-size from ancestors
+  // across hosts - compute explicit px for the clear button instead of
+  // relying on em cascade (matches the container's 0.8em badge text scale).
+  const badgeFontSize = (fontSize && fontSize > 0 ? fontSize : 12) * 0.8;
+  const clearButtonSizeStyle: React.CSSProperties = {
+    width: `${Math.round(badgeFontSize * 1.3)}px`,
+    height: `${Math.round(badgeFontSize * 1.3)}px`,
+    fontSize: `${Math.round(badgeFontSize)}px`
+  };
+
   let icon = <FilterIcon />;
   let label = "";
   const isAllPeriods = mode === 'range' && !from && !to;
@@ -137,7 +147,7 @@ export const FilterBadge: React.FC<FilterBadgeProps> = React.memo(({
       {!isAllPeriods && <button
         type="button"
         onClick={onClear}
-        style={styles.clearButton}
+        style={{ ...styles.clearButton, ...clearButtonSizeStyle }}
         title="Limpiar filtro"
         aria-label="Limpiar filtro actual"
       >

@@ -1,11 +1,10 @@
 import * as React from "react";
 import powerbi from "powerbi-visuals-api";
 import { applyDateBetween, clearDateFilter, applyMultipleDateRanges, ColumnTarget } from "../core/filters";
-import { getRange, PresetId, DateRange, getAdjacentRange, isRangeOutOfBounds, clampRangeToLimits, getCalendarPeriodRange } from "../core/presets";
+import { getRange, PresetId, DateRange, getAdjacentRange, isRangeOutOfBounds, clampRangeToLimits, getCalendarPeriodRange, inferGranularity } from "../core/presets";
 import { formatDateDMY, ensureValidDateRange } from "../utils/dateHelpers";
 
 import { GranularityMode } from "../components/GranularitySelector";
-import { DatePickerDialogResult } from "../dialogs/DatePickerDialog";
 import { PeriodPickerResult } from "../dialogs/MonthPickerDialog";
 
 export type FilterMode = "range" | "preset" | "navigation" | "multimonth";
@@ -28,6 +27,8 @@ export interface UseDateFilterProps {
   showLog?: boolean;
   targetDiagnostic?: string;
   syncedRange?: { from: Date; to: Date; key: string };
+  defaultPresetId?: string;
+  defaultGranularity?: string;
 }
 
 export interface UseDateFilterReturn {
@@ -44,16 +45,32 @@ export interface UseDateFilterReturn {
   setGranularityMode: (mode: GranularityMode) => void;
   applyMonthsFromDialog: (months: string[]) => void;
   applyPeriodResultFromDialog: (result: PeriodPickerResult) => void;
-  applyDialogResult: (result: DatePickerDialogResult) => void;
 
   // Helpers
   addLog: (msg: string) => void;
 }
 
 export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn => {
-  const { host, target, minDate, maxDate, showLog, targetDiagnostic, syncedRange } = props;
+  const { host, target, minDate, maxDate, showLog, targetDiagnostic, syncedRange, defaultPresetId, defaultGranularity } = props;
 
-  const [state, setState] = React.useState<FilterState>({ mode: "range" });
+  const [state, setState] = React.useState<FilterState>(() => {
+    const initialGranularity = (defaultGranularity as GranularityMode) || (syncedRange ? inferGranularity(syncedRange.from, syncedRange.to) : undefined) || "M";
+    if (syncedRange) {
+      const inferred = inferGranularity(syncedRange.from, syncedRange.to);
+      return {
+        mode: inferred ? "navigation" : "range",
+        from: syncedRange.from,
+        to: syncedRange.to,
+        granularity: inferred || initialGranularity,
+        navMonth: syncedRange.from,
+        selectedMonths: []
+      };
+    }
+    return {
+      mode: "range",
+      granularity: initialGranularity
+    };
+  });
   const [logs, setLogs] = React.useState<string[]>([]);
 
   const addLog = React.useCallback((msg: string) => {
@@ -83,9 +100,15 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
       }
       if (prev.from?.getTime() === syncedRange.from.getTime() && prev.to?.getTime() === syncedRange.to.getTime()) return prev;
       addLog(`Filtro sincronizado recibido: ${formatDateDMY(syncedRange.from)} - ${formatDateDMY(syncedRange.to)}`);
+
+      const inferredGranularity = inferGranularity(syncedRange.from, syncedRange.to);
+      const effectiveGranularity = inferredGranularity || prev.granularity || "M";
+      const isPeriodMode = Boolean(inferredGranularity);
+
       return {
         ...prev,
-        mode: "range",
+        mode: isPeriodMode ? "navigation" : "range",
+        granularity: effectiveGranularity,
         from: syncedRange.from,
         to: syncedRange.to,
         presetId: undefined,
@@ -143,20 +166,34 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
     });
   }, [host, target, minDate, maxDate, addLog]);
 
+  // Applies the report author's configured "initial view" preset exactly
+  // once per visual instance, and only when the report doesn't already
+  // carry a persisted filter (syncedRange) - that restore always wins.
+  const hasAppliedDefaultRef = React.useRef(false);
+  React.useEffect(() => {
+    if (hasAppliedDefaultRef.current) return;
+    if (!target) return;
+    hasAppliedDefaultRef.current = true;
+    if (syncedRange) return;
+    if (defaultPresetId !== "thisPeriod" && defaultPresetId !== "prevPeriod") return;
+    applyPreset(defaultPresetId, defaultGranularity as GranularityMode | undefined);
+  }, [target, syncedRange, defaultPresetId, defaultGranularity, applyPreset]);
+
   const clearFilter = React.useCallback(() => {
     if (target) {
       clearDateFilter({ host, target });
       addLog("Filter cleared");
     }
 
-    setState({
+    setState(prev => ({
+      ...prev,
       mode: "range",
       from: undefined,
       to: undefined,
       presetId: undefined,
       navMonth: undefined,
       selectedMonths: []
-    });
+    }));
   }, [host, target, addLog]);
 
   const navigateMonth = React.useCallback((direction: 1 | -1) => {
@@ -389,26 +426,6 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
     }
   }, [host, target, minDate, maxDate, addLog, applyMonthsFromDialog]);
 
-  const applyDialogResult = React.useCallback((result: DatePickerDialogResult) => {
-    switch (result.mode) {
-      case "range":
-        setDateRange(
-          result.from ? new Date(result.from + "T00:00:00") : undefined,
-          result.to ? new Date(result.to + "T00:00:00") : undefined
-        );
-        break;
-      case "preset":
-        if (result.presetId) applyPreset(result.presetId);
-        break;
-      case "months":
-        applyMonthsFromDialog(result.selectedMonths || []);
-        break;
-      case "clear":
-        clearFilter();
-        break;
-    }
-  }, [setDateRange, applyPreset, applyMonthsFromDialog, clearFilter]);
-
   return {
     state,
     logs,
@@ -421,7 +438,6 @@ export const useDateFilter = (props: UseDateFilterProps): UseDateFilterReturn =>
     setGranularityMode,
     applyMonthsFromDialog,
     applyPeriodResultFromDialog,
-    applyDialogResult,
     addLog
   };
 };

@@ -12,6 +12,7 @@ export interface MonthSelectorProps {
   to?: Date;
   minDate?: Date;
   maxDate?: Date;
+  fontSize?: number;
   selectedMonths?: string[];
   showSelectionBadge?: boolean;
   disabled?: boolean;
@@ -87,11 +88,8 @@ const styles: { [key: string]: React.CSSProperties } = {
     display: 'inline-flex',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: '0 6px',
-    height: '19px',
     borderRadius: '4px',
     border: '1px solid transparent',
-    fontSize: '0.65rem',
     fontWeight: 700,
     cursor: 'pointer',
     transition: 'all 0.15s ease-in-out',
@@ -142,7 +140,6 @@ const styles: { [key: string]: React.CSSProperties } = {
     background: '#FAFAFA',
     color: '#333333',
     fontFamily: 'inherit',
-    fontSize: '0.88em',
     fontWeight: 600,
     minWidth: '4.5em',
     textAlign: 'center',
@@ -157,7 +154,6 @@ const styles: { [key: string]: React.CSSProperties } = {
     right: '-4px',
     backgroundColor: '#007AFF',
     color: 'white',
-    fontSize: '0.65em',
     fontWeight: 'bold',
     padding: '1px 4px',
     borderRadius: '8px',
@@ -175,6 +171,7 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
   to,
   minDate,
   maxDate,
+  fontSize,
   selectedMonths = [],
   showSelectionBadge = false,
   disabled = false,
@@ -201,6 +198,24 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
 }) => {
   const dialogSupported = host.hostCapabilities?.allowModalDialog !== false;
   const accentColor = periodContrastColor || "#2563EB";
+
+  // Native <button> elements don't reliably inherit font-size from ancestors
+  // across hosts (Power BI's own canvas styles can win over CSS em/rem
+  // inheritance on form controls) - compute explicit px from the configured
+  // base size instead of relying on the cascade.
+  const baseFontSize = fontSize && fontSize > 0 ? fontSize : 12;
+  const quickPeriodButtonSizeStyle: React.CSSProperties = {
+    height: `${Math.round(baseFontSize * 1.6)}px`,
+    padding: `0 ${Math.round(baseFontSize * 0.5)}px`,
+    fontFamily: 'inherit',
+    fontSize: `${Math.round(baseFontSize * 0.65)}px`
+  };
+  const monthDisplaySizeStyle: React.CSSProperties = {
+    fontSize: `${Math.round(baseFontSize * 0.88)}px`
+  };
+  const selectionBadgeSizeStyle: React.CSSProperties = {
+    fontSize: `${Math.round(baseFontSize * 0.65)}px`
+  };
 
   const currentGranularity = granularity || "M";
   const thisRange = getRange("thisPeriod", currentGranularity);
@@ -299,7 +314,8 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
         granularity,
         currentDate: currentDateStr,
         minDate: minDate ? toISOInput(minDate) : undefined,
-        maxDate: maxDate ? toISOInput(maxDate) : undefined
+        maxDate: maxDate ? toISOInput(maxDate) : undefined,
+        fontSize
       }
     ).then((result: powerbi.extensibility.visual.ModalDialogResult) => {
       if (result.actionId === powerbi.DialogAction.OK) {
@@ -325,6 +341,7 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
               onClick={() => onPresetClick("thisPeriod")}
               style={{
                 ...styles.quickPeriodButton,
+                ...quickPeriodButtonSizeStyle,
                 ...(isThisPeriodActive ? {
                   backgroundColor: accentColor,
                   color: '#FFFFFF',
@@ -349,6 +366,7 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
               onClick={() => onPresetClick("prevPeriod")}
               style={{
                 ...styles.quickPeriodButton,
+                ...quickPeriodButtonSizeStyle,
                 ...(isPrevPeriodActive ? {
                   backgroundColor: accentColor,
                   color: '#FFFFFF',
@@ -381,6 +399,7 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
           showQuarter={showGranularityQuarter}
           showMonth={showGranularityMonth}
           showDay={showGranularityDay}
+          fontSize={fontSize}
         />
       )}
 
@@ -415,14 +434,14 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
           <button
             type="button"
             onClick={handleOpenMonthPicker}
-            style={styles.monthDisplay}
+            style={{ ...styles.monthDisplay, ...monthDisplaySizeStyle }}
             title={dialogSupported ? "Click para seleccionar período" : "Selección de período no disponible"}
             aria-label="Selector de período"
             disabled={disabled || !dialogSupported}
           >
             {getDisplayText()}
             {showSelectionBadge && selectedMonths.length > 1 && (
-              <span style={styles.selectionBadge}>{selectedMonths.length}</span>
+              <span style={{ ...styles.selectionBadge, ...selectionBadgeSizeStyle }}>{selectedMonths.length}</span>
             )}
           </button>
         </div>

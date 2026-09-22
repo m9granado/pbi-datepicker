@@ -27,6 +27,7 @@ export interface MonthPickerInitialState {
   currentDate?: string;
   minDate?: string;
   maxDate?: string;
+  fontSize?: number;
 }
 
 const MonthPickerContent: React.FC<{
@@ -165,10 +166,12 @@ const MonthPickerContent: React.FC<{
       : 'Selecciona uno o más meses';
   };
 
+  const fontSize = initialState.fontSize && initialState.fontSize > 0 ? `${initialState.fontSize}px` : '12px';
+
   return (
     <div style={{
       fontFamily: 'Segoe UI, Arial, sans-serif',
-      fontSize: '13px',
+      fontSize,
       color: '#1D1D1F',
       display: 'flex',
       flexDirection: 'column',
@@ -179,7 +182,7 @@ const MonthPickerContent: React.FC<{
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        padding: '10px 14px',
+        padding: '0.75em 1em',
         borderBottom: '1px solid #E5E5EA',
         flexShrink: 0
       }}>
@@ -192,8 +195,8 @@ const MonthPickerContent: React.FC<{
             borderRadius: 4,
             background: '#FFFFFF',
             color: '#666666',
-            fontSize: 12,
-            padding: '4px 10px',
+            fontSize: '0.85em',
+            padding: '0.3em 0.75em',
             cursor: 'pointer'
           }}
         >
@@ -201,7 +204,7 @@ const MonthPickerContent: React.FC<{
         </button>
       </div>
 
-      <div style={{ flex: 1, overflowY: 'auto', padding: '10px 14px' }}>
+      <div style={{ flex: 1, overflowY: 'auto', padding: '0.7em 1em' }}>
         {granularity === "Y" && (
           <YearGrid
             years={years}
@@ -248,7 +251,7 @@ const MonthPickerContent: React.FC<{
                 const disabled = isRangeOutOfBounds(range, minDateObj, maxDateObj);
                 const selected = selectedPeriodStart === toISOInput(start);
                 const label = `${granularity}${index + 1} ${periodYear}`;
-                return <button key={label} type="button" disabled={disabled} onClick={() => handleSelectPeriod(start.getMonth())} style={{ padding: '16px 8px', borderRadius: 6, border: selected ? '1px solid #007AFF' : '1px solid #E0E0E0', background: selected ? '#007AFF' : '#FAFAFA', color: selected ? '#FFFFFF' : '#333333', opacity: disabled ? 0.4 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>{label}</button>;
+                return <button key={label} type="button" disabled={disabled} onClick={() => handleSelectPeriod(start.getMonth())} style={{ padding: '1.15em 0.6em', borderRadius: 6, border: selected ? '1px solid #007AFF' : '1px solid #E0E0E0', background: selected ? '#007AFF' : '#FAFAFA', color: selected ? '#FFFFFF' : '#333333', opacity: disabled ? 0.4 : 1, cursor: disabled ? 'not-allowed' : 'pointer' }}>{label}</button>;
               })}
             </div>
           </div>
@@ -256,8 +259,8 @@ const MonthPickerContent: React.FC<{
       </div>
 
       <div style={{
-        padding: '8px 14px',
-        fontSize: 11,
+        padding: '0.6em 1em',
+        fontSize: '0.8em',
         color: '#999999',
         borderTop: '1px solid #E5E5EA',
         flexShrink: 0

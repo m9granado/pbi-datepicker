@@ -19,7 +19,11 @@ export interface AppProps {
   maxDate?: Date;
   target: ColumnTarget | undefined;
   targetDiagnostic?: string;
+  isAutoDateTimeVariation?: boolean;
+  rawColumnName?: string;
   syncedRange?: { from: Date; to: Date; key: string };
+  defaultPresetId?: string;
+  defaultGranularity?: string;
   mode: "filter" | "highlight";
   showLog?: boolean;
   fontSize?: number;
@@ -65,7 +69,11 @@ export const App: React.FC<AppProps> = (props) => {
   const {
     target,
     targetDiagnostic,
+    isAutoDateTimeVariation,
+    rawColumnName,
     syncedRange,
+    defaultPresetId,
+    defaultGranularity,
     minDate,
     maxDate,
     showLog,
@@ -104,7 +112,9 @@ export const App: React.FC<AppProps> = (props) => {
     maxDate,
     showLog,
     targetDiagnostic,
-    syncedRange
+    syncedRange,
+    defaultPresetId,
+    defaultGranularity
   });
 
   // Handle date input changes with auto-swap support
@@ -131,27 +141,40 @@ export const App: React.FC<AppProps> = (props) => {
     boxSizing: 'border-box'
   };
 
+  if (isAutoDateTimeVariation) {
+    return (
+      <div className="pbi-datepicker card datex-alert-container" style={containerStyle}>
+        <div className="datex-alert-card warning">
+          <div className="datex-alert-icon">⚠️</div>
+          <div className="datex-alert-title">Jerarquía de fecha automática detectada</div>
+          <div className="datex-alert-message">
+            DateX requiere una <strong>columna de fecha directa</strong> para que el filtrado funcione correctamente en todo el informe.
+          </div>
+          <div className="datex-alert-steps">
+            <div className="datex-alert-steps-title">¿Cómo activarlo en 2 clics?</div>
+            <ol>
+              <li>En el panel de configuración de este visual (campo <strong>Date</strong>), haz clic en la flecha <strong>▼</strong>.</li>
+              <li>Cambia de <strong>"Jerarquía de fechas"</strong> a <strong>"{rawColumnName || 'Date'}"</strong>.</li>
+              <li>(Opcional) O haz clic derecho en tu tabla $\rightarrow$ <em>Marcar como tabla de fechas</em>.</li>
+            </ol>
+          </div>
+        </div>
+        {showLog && <ActivityLog logs={logs} />}
+      </div>
+    );
+  }
+
   if (!target) {
     return (
-      <div
-        className="pbi-datepicker card"
-        style={{
-          ...containerStyle,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1em',
-          border: '1px dashed #CCCCCC',
-          borderRadius: '6px',
-          textAlign: 'center',
-          color: 'inherit'
-        }}
-      >
-        <div style={{ fontSize: '1.4em', marginBottom: '0.3em' }}>📅</div>
-        <div style={{ fontWeight: 600, fontSize: '0.9em', marginBottom: '0.2em' }}>DateX Date Picker</div>
-        <div style={{ fontSize: '0.8em', opacity: 0.8 }}>
-          Arrastra un campo de fecha al rol <strong>Date</strong> para activar el filtrado.
+      <div className="pbi-datepicker card datex-alert-container" style={containerStyle}>
+        <div className="datex-alert-card info">
+          <div className="datex-alert-icon">📅</div>
+          <div className="datex-alert-title">DateX Date Picker</div>
+          <div className="datex-alert-message">
+            {targetDiagnostic || (
+              <>Arrastra una columna de fecha directa (ej. <code>[Date]</code> o <code>[Fecha]</code>) al rol <strong>Date</strong> para activar el filtrado.</>
+            )}
+          </div>
         </div>
         {showLog && <ActivityLog logs={logs} />}
       </div>
@@ -183,6 +206,7 @@ export const App: React.FC<AppProps> = (props) => {
           to={state.to}
           minDate={minDate}
           maxDate={maxDate}
+          fontSize={fontSize}
           granularity={effectiveGranularity}
           showGranularityYear={showGranularityYear}
           showGranularityHalfYear={showGranularityHalfYear}
@@ -216,6 +240,7 @@ export const App: React.FC<AppProps> = (props) => {
         presetLabel={state.presetId === "thisPeriod" ? "Este período" : state.presetId === "prevPeriod" ? "Período anterior" : undefined}
         selectedMonthsCount={state.selectedMonths?.length}
         onClear={clearFilter}
+        fontSize={fontSize}
       />}
 
       {/* Activity Log */}

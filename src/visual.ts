@@ -23,12 +23,27 @@ function mapPreset(preset?: string): string | undefined {
 function parseColumnTarget(queryName?: string): { table: string; column: string } | undefined {
   if (!queryName) return undefined;
 
+  // Handle variation / hierarchy level names (e.g. Calendar.Date.Variation.Date Hierarchy.Year
+  // or 'Calendar'[Date].Variation.Date Hierarchy.Year) by stripping the variation segment.
+  const variationIdx = queryName.indexOf(".Variation.");
+  if (variationIdx > 0) {
+    queryName = queryName.substring(0, variationIdx);
+  }
+
+  // Strip aggregation functions if any (e.g. Min(Calendar[Date]) -> Calendar[Date])
+  const aggMatch = queryName.match(/^(?:Min|Max|First|Last|Sum|Avg|Count|DistinctCount)\((.+)\)$/i);
+  if (aggMatch) {
+    queryName = aggMatch[1];
+  }
+
   // DAX-style names such as 'Calendar Table'[Date] or Calendar[Date].
   const bracketMatch = queryName.match(/^(?:'((?:[^']|'')+)'|([^\[]+))\[([^\]]+)\]$/);
   if (bracketMatch) {
     const table = (bracketMatch[1] || bracketMatch[2] || "").replace(/''/g, "'").trim();
     const column = bracketMatch[3].trim();
-    if (table && column) return { table, column };
+    if (table && column && !/^(LocalDateTable_|DateTableTemplate_)/i.test(table)) {
+      return { table, column };
+    }
   }
 
   // Metadata normally supplies Entity.Property. Split at the last separator
@@ -37,9 +52,35 @@ function parseColumnTarget(queryName?: string): { table: string; column: string 
   if (separator > 0 && separator < queryName.length - 1) {
     const table = queryName.slice(0, separator).trim();
     const column = queryName.slice(separator + 1).trim();
-    if (table && column) return { table, column };
+    if (table && column && !/^(LocalDateTable_|DateTableTemplate_)/i.test(table)) {
+      return { table, column };
+    }
   }
 
+  return undefined;
+}
+
+/**
+ * Walks the dataView's SQExpr tree to find the physical column backing this
+ * category, ignoring synthetic Auto Date/Time tables (LocalDateTable_... /
+ * DateTableTemplate_...) to always resolve the real underlying model column.
+ */
+function findColumnRefTarget(expr: any): { table: string; column: string } | undefined {
+  if (!expr || typeof expr !== "object") return undefined;
+  if (typeof expr.ref === "string" && expr.source?.entity) {
+    const table = expr.source.entity;
+    if (!/^(LocalDateTable_|DateTableTemplate_)/i.test(table)) {
+      return { table, column: expr.ref };
+    }
+  }
+  if (expr.arg) {
+    const fromArg = findColumnRefTarget(expr.arg);
+    if (fromArg) return fromArg;
+  }
+  if (expr.source && typeof expr.source === "object") {
+    const fromSource = findColumnRefTarget(expr.source);
+    if (fromSource) return fromSource;
+  }
   return undefined;
 }
 
@@ -88,6 +129,9 @@ export class Visual implements IVisual {
     // Extract column target from dataView metadata
     let target: { table: string; column: string } | undefined;
     let targetDiagnostic: string | undefined;
+    let isAutoDateTimeVariation = false;
+    let rawColumnName: string | undefined;
+
     try {
       const categories: any[] = (dv && dv.categorical && dv.categorical.categories) || [];
       const dateCategory: any = categories.find((category: any) => category.source?.roles?.date) || categories[0];
@@ -95,7 +139,21 @@ export class Visual implements IVisual {
       const roleCol: any = metaCols.find((col: any) => col.roles?.date);
       const queryName = dateCategory?.source?.queryName || roleCol?.queryName;
 
-      target = parseColumnTarget(queryName);
+      isAutoDateTimeVariation = Boolean(
+        queryName && (queryName.includes(".Variation.") || queryName.includes("Date Hierarchy") || /^(LocalDateTable_|DateTableTemplate_)/.test(queryName))
+      );
+
+      // Try parsing queryName first (plain column, variation hierarchy, DAX brackets),
+      // then fall back to walking SQExpr tree.
+      target = parseColumnTarget(queryName) || findColumnRefTarget(dateCategory?.source?.expr) || findColumnRefTarget(roleCol?.expr);
+      rawColumnName = target?.column || (queryName ? parseColumnTarget(queryName)?.column : undefined) || "Date";
+
+      console.log("[DateX][diag] queryName =", queryName);
+      console.log("[DateX][diag] dateCategory.source.expr =", JSON.stringify(dateCategory?.source?.expr));
+      console.log("[DateX][diag] resolved target =", JSON.stringify(target));
+      console.log("[DateX][diag] isAutoDateTimeVariation =", isAutoDateTimeVariation);
+      console.log("[DateX][diag] metadata.columns =", JSON.stringify(metaCols.map((c: any) => ({ displayName: c.displayName, queryName: c.queryName, roles: c.roles }))));
+
       if (!target) {
         targetDiagnostic = queryName
           ? `No se pudo interpretar la columna de fecha vinculada: ${queryName}.`
@@ -105,7 +163,7 @@ export class Visual implements IVisual {
       targetDiagnostic = "No se pudo leer la columna vinculada al rol Date.";
       console.warn("[DateX] Error resolving Date role target", error);
     }
-    const syncedRange = getSyncedDateRange(dv, target);
+    const syncedRange = getSyncedDateRange(dv, target, options.jsonFilters as any[]);
 
     // Date restrictions: manual only (format pane), no auto-detection from
     // table data — that path was unreliable and hard to reason about.
@@ -126,14 +184,23 @@ export class Visual implements IVisual {
     const customFontFamily = this.formattingSettings.generalCard.fontFamily.value;
     const resolvedFamily = customFontFamily || mapPreset(fontPresetValue);
 
+    // Optional preset/granularity applied once, the first time the visual is
+    // used, when the report doesn't already carry a persisted filter.
+    const defaultPresetId = (this.formattingSettings.defaultViewCard.defaultPreset.value?.value as string) || undefined;
+    const defaultGranularity = (this.formattingSettings.defaultViewCard.defaultGranularity.value?.value as string) || undefined;
+
     this.root.render(
       React.createElement(App, {
         host: this.host,
         minDate: min,
         maxDate: max,
-        target: target,
+        target: isAutoDateTimeVariation ? undefined : target,
+        isAutoDateTimeVariation,
+        rawColumnName,
         targetDiagnostic,
         syncedRange,
+        defaultPresetId,
+        defaultGranularity,
         mode: "filter",
         showLog: this.formattingSettings.generalCard.showLog.value,
         fontSize: this.formattingSettings.generalCard.fontSize.value,

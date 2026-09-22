@@ -77,14 +77,14 @@ export const DayPickerGrid: React.FC<DayPickerGridProps> = ({
             borderRadius: 4,
             background: '#F8F8F8',
             color: '#555555',
-            padding: '2px 8px',
+            padding: '0.15em 0.6em',
             cursor: 'pointer',
-            fontSize: 12
+            fontSize: '0.85em'
           }}
         >
           ‹
         </button>
-        <span style={{ fontWeight: 600, fontSize: 13, textTransform: 'capitalize' }}>
+        <span style={{ fontWeight: 600, fontSize: '1em', textTransform: 'capitalize' }}>
           {monthLabel}
         </span>
         <button
@@ -95,9 +95,9 @@ export const DayPickerGrid: React.FC<DayPickerGridProps> = ({
             borderRadius: 4,
             background: '#F8F8F8',
             color: '#555555',
-            padding: '2px 8px',
+            padding: '0.15em 0.6em',
             cursor: 'pointer',
-            fontSize: 12
+            fontSize: '0.85em'
           }}
         >
           ›
@@ -107,7 +107,7 @@ export const DayPickerGrid: React.FC<DayPickerGridProps> = ({
       {/* Weekday headers */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', gap: 2 }}>
         {weekHeaders.map(wh => (
-          <div key={wh} style={{ fontSize: 11, fontWeight: 600, color: '#888888', padding: '2px 0' }}>
+          <div key={wh} style={{ fontSize: '0.8em', fontWeight: 600, color: '#888888', padding: '2px 0' }}>
             {wh}
           </div>
         ))}
@@ -136,7 +136,7 @@ export const DayPickerGrid: React.FC<DayPickerGridProps> = ({
                 backgroundColor: isSelected ? '#007AFF' : (isCurrentMonth ? '#FAFAFA' : '#F2F2F7'),
                 color: isSelected ? '#FFFFFF' : (isCurrentMonth ? '#333333' : '#AAAAAA'),
                 fontWeight: isToday || isSelected ? 700 : 400,
-                fontSize: 12,
+                fontSize: '0.85em',
                 cursor: isDisabled ? 'not-allowed' : 'pointer',
                 opacity: isDisabled ? 0.3 : 1,
                 transition: 'all 0.1s ease',

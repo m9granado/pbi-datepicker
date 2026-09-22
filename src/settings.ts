@@ -159,6 +159,42 @@ class PresetsSettingsCard extends formattingSettings.SimpleCard {
   ];
 }
 
+// Default View Settings Card
+class DefaultViewSettingsCard extends formattingSettings.SimpleCard {
+  name: string = "defaultView";
+  displayName: string = "Vista Inicial";
+
+  defaultPreset = new formattingSettings.ItemDropdown({
+    name: "defaultPreset",
+    displayName: "Preset Inicial",
+    description: "Filtro que se aplica automáticamente la primera vez que se usa el visual (si el reporte no trae ya un filtro guardado).",
+    value: { value: "", displayName: "Ninguno" },
+    items: [
+      { value: "", displayName: "Ninguno" },
+      { value: "thisPeriod", displayName: "Este Período (CP)" },
+      { value: "prevPeriod", displayName: "Período Anterior (PP)" }
+    ]
+  });
+
+  defaultGranularity = new formattingSettings.ItemDropdown({
+    name: "defaultGranularity",
+    displayName: "Granularidad Inicial",
+    value: { value: "M", displayName: "Mes" },
+    items: [
+      { value: "Y", displayName: "Año" },
+      { value: "H", displayName: "Semestre" },
+      { value: "Q", displayName: "Trimestre" },
+      { value: "M", displayName: "Mes" },
+      { value: "D", displayName: "Día" }
+    ]
+  });
+
+  slices: formattingSettings.Slice[] = [
+    this.defaultPreset,
+    this.defaultGranularity
+  ];
+}
+
 // Restrictions Settings Card
 class RestrictionsSettingsCard extends formattingSettings.SimpleCard {
   name: string = "restrictions";
@@ -191,12 +227,14 @@ export class DateXFormattingSettingsModel extends formattingSettings.Model {
   generalCard = new GeneralSettingsCard();
   navigationCard = new NavigationSettingsCard();
   presetsCard = new PresetsSettingsCard();
+  defaultViewCard = new DefaultViewSettingsCard();
   restrictionsCard = new RestrictionsSettingsCard();
 
   cards: formattingSettings.SimpleCard[] = [
     this.generalCard,
     this.navigationCard,
     this.presetsCard,
+    this.defaultViewCard,
     this.restrictionsCard
   ];
 }

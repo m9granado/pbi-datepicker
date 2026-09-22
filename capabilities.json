@@ -62,6 +62,13 @@
       }
     },
 
+    "defaultView": {
+      "properties": {
+        "defaultPreset": { "type": { "text": true } },
+        "defaultGranularity": { "type": { "text": true } }
+      }
+    },
+
     "restrictions": {
       "properties": {
         "minDate": { "type": { "text": true } },

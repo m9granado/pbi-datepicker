@@ -35,7 +35,6 @@
     "src/components/FilterBadge.tsx",
     "src/components/MonthGrid.tsx",
     "src/dialogs/MonthPickerDialog.tsx",
-    "src/dialogs/DatePickerDialog.tsx",
     "src/types/images.d.ts"
   ]
 }

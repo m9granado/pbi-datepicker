@@ -110,11 +110,11 @@ export const MonthGrid: React.FC<MonthGridProps> = ({ months, selected, onToggle
               display: 'flex',
               justifyContent: 'space-between',
               alignItems: 'center',
-              fontSize: 12,
+              fontSize: '0.85em',
               fontWeight: 600,
               color: allSelected ? '#FFFFFF' : '#666666',
               background: allSelected ? '#007AFF' : '#F5F5F5',
-              padding: '4px 8px',
+              padding: '0.3em 0.6em',
               borderRadius: 4,
               marginBottom: 6,
               cursor: onToggleYear && !yearToggleDisabled ? 'pointer' : 'default',
@@ -123,7 +123,7 @@ export const MonthGrid: React.FC<MonthGridProps> = ({ months, selected, onToggle
             }}
           >
             <span>{year}</span>
-            {onToggleYear && <span style={{ fontSize: 10, opacity: 0.8 }}>{allSelected ? '✓ año completo' : 'seleccionar año'}</span>}
+            {onToggleYear && <span style={{ fontSize: '0.85em', opacity: 0.8 }}>{allSelected ? '✓ año completo' : 'seleccionar año'}</span>}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: `repeat(${columns}, 1fr)`, gap: 6 }}>
             {ms.map(m => {
@@ -142,10 +142,10 @@ export const MonthGrid: React.FC<MonthGridProps> = ({ months, selected, onToggle
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    padding: '8px 4px',
+                    padding: '0.6em 0.3em',
                     borderRadius: 4,
                     cursor: isDisabled ? 'not-allowed' : 'pointer',
-                    fontSize: 13,
+                    fontSize: '1em',
                     border: isCurrent && !isSelected ? '1px solid #007AFF' : '1px solid transparent',
                     fontWeight: isCurrent && !isSelected ? 700 : 400,
                     backgroundColor: isSelected ? '#007AFF' : '#F7F7F7',

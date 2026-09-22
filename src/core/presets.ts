@@ -48,6 +48,46 @@ export interface DateRange {
   to: Date;
 }
 
+export function inferGranularity(from?: Date, to?: Date): CalendarGranularity | undefined {
+  if (!from || !to) return undefined;
+  if (from.getFullYear() !== to.getFullYear()) return undefined;
+
+  const y = from.getFullYear();
+  const fm = from.getMonth();
+  const fd = from.getDate();
+  const tm = to.getMonth();
+  const td = to.getDate();
+
+  // Day (D): same day
+  if (fm === tm && fd === td) {
+    return "D";
+  }
+
+  // Year (Y): Jan 1 to Dec 31
+  if (fm === 0 && fd === 1 && tm === 11 && td === 31) {
+    return "Y";
+  }
+
+  // Half-Year (H): Jan 1 - Jun 30 or Jul 1 - Dec 31
+  if ((fm === 0 && fd === 1 && tm === 5 && td === 30) || (fm === 6 && fd === 1 && tm === 11 && td === 31)) {
+    return "H";
+  }
+
+  // Quarter (Q): Q1(0..2), Q2(3..5), Q3(6..8), Q4(9..11)
+  if (fd === 1 && fm % 3 === 0 && tm === fm + 2) {
+    const lastDayOfQ = new Date(y, tm + 1, 0).getDate();
+    if (td === lastDayOfQ) return "Q";
+  }
+
+  // Month (M): 1st to last day of month
+  if (fm === tm && fd === 1) {
+    const lastDayOfM = new Date(y, fm + 1, 0).getDate();
+    if (td === lastDayOfM) return "M";
+  }
+
+  return undefined;
+}
+
 export function formatBadge(from?: Date, to?: Date, locale: string = "es-CL"): string {
   if (!from || !to) return "Sin filtro";
   const fmt = new Intl.DateTimeFormat(locale);
