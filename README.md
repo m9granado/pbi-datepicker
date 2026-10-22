@@ -16,6 +16,10 @@ A custom Power BI visual: a date range picker with quick presets, month/year mul
 
 Para verificar la sincronización: selecciona DateX, abre **Ver > Sincronizar segmentadores**, activa **Sincronizar** en cada hoja objetivo y usa el mismo campo de fecha en todas ellas. Si activas el registro de actividad, DateX mostrará cuándo recibe un filtro sincronizado.
 
+## Release provenance warning (2026-10-22)
+
+The tracked source and `pbiviz.json` are at 2.9.19.0, with commit `c64b3e7` still local only. The Encuesta DA Direct Marketing PBIP embeds DateX 2.9.25.0, but its executable resource is not byte-identical to the ignored local `dist/pbiDatePickerPopupCF01.2.9.25.0.pbiviz` (SHA-256: embedded `19BD72BD598DF54667FF48C13C816B72309F79E5B5860321914DD374EBADB13F`; local archive resource `8527B5B83D76BF9D5A0E20276ED68AD29FE83003C8E2B495758608EB68C6D98F`). The current repository does **not** prove which source produced the PBIP version. Do not overwrite it or distribute a new 2.9.25 build on the strength of the version label alone. Recover the producing source/build inputs or explicitly accept a replacement after rendered Power BI regression testing.
+
 ## Installation
 
 1. Grab the latest `.pbiviz` from [Releases](../../releases/latest).
