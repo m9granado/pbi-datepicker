@@ -25,16 +25,16 @@
     "src/core/presets.ts",
     "src/core/filters.ts",
     "src/core/sync.ts",
-    "src/utils/dateHelpers.ts",
     "src/hooks/useDateFilter.ts",
-    "src/hooks/useClickOutside.ts",
+    "src/components/index.ts",
     "src/components/DateInputs.tsx",
-    "src/components/PresetButtons.tsx",
     "src/components/MonthSelector.tsx",
+    "src/components/GranularitySelector.tsx",
     "src/components/ActivityLog.tsx",
     "src/components/FilterBadge.tsx",
     "src/components/MonthGrid.tsx",
-    "src/dialogs/MonthPickerDialog.tsx",
-    "src/types/images.d.ts"
+    "src/components/YearGrid.tsx",
+    "src/components/DayPickerGrid.tsx",
+    "src/dialogs/MonthPickerDialog.tsx"
   ]
 }

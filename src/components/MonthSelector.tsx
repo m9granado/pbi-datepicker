@@ -1,9 +1,21 @@
 import * as React from "react";
 import powerbi from "powerbi-visuals-api";
-import { formatMonthYear, isRangeMatch, toISOInput } from "../utils/dateHelpers";
-import { GranularitySelector, GranularityMode } from "./GranularitySelector";
+import {
+  CalendarGranularity,
+  PresetId,
+  clampRangeToLimits,
+  formatCalendarPeriod,
+  formatDateRangeCompact,
+  getAdjacentRange,
+  getRange,
+  inferGranularity,
+  isRangeMatch,
+  isRangeOutOfBounds,
+  toISOInput
+} from "../core/presets";
+import { GranularitySelector } from "./GranularitySelector";
 import { MonthPickerDialog, PeriodPickerResult } from "../dialogs/MonthPickerDialog";
-import { PresetId, getRange, getAdjacentRange, isRangeOutOfBounds, formatCalendarPeriod } from "../core/presets";
+import { VisualTheme } from "../ui/App";
 
 export interface MonthSelectorProps {
   host: powerbi.extensibility.visual.IVisualHost;
@@ -12,11 +24,12 @@ export interface MonthSelectorProps {
   to?: Date;
   minDate?: Date;
   maxDate?: Date;
-  fontSize?: number;
-  selectedMonths?: string[];
-  showSelectionBadge?: boolean;
+  locale: string;
+  fontSize: number;
+  fontFamily?: string;
+  theme: VisualTheme;
   disabled?: boolean;
-  granularity?: GranularityMode;
+  granularity: CalendarGranularity;
   showGranularityYear?: boolean;
   showGranularityHalfYear?: boolean;
   showGranularityQuarter?: boolean;
@@ -25,143 +38,62 @@ export interface MonthSelectorProps {
   activePresetId?: PresetId;
   showThisPeriod?: boolean;
   showPrevPeriod?: boolean;
-  periodContrastColor?: string;
-  onPresetClick?: (presetId: PresetId) => void;
-  onGranularityChange?: (mode: GranularityMode) => void;
-  onNavigatePeriod?: (direction: 1 | -1) => void;
-  onNavigateYear?: (direction: 1 | -1) => void;
-  onPrevMonth: () => void;
-  onNextMonth: () => void;
-  onMonthsSelected: (months: string[]) => void;
-  onPeriodResultSelected?: (result: PeriodPickerResult) => void;
-  monthsBack?: number;
-  monthsForward?: number;
+  showInlineClear?: boolean;
+  onPresetClick: (presetId: PresetId) => void;
+  onGranularityChange: (mode: CalendarGranularity) => void;
+  onNavigatePeriod: (direction: 1 | -1) => void;
+  onNavigateYear: (direction: 1 | -1) => void;
+  onClear: () => void;
+  onPeriodResultSelected: (result: PeriodPickerResult) => void;
 }
 
-const ChevronLeft: React.FC = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-    <path d="M8 2L4 6L8 10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+const ChevronLeft = () => (
+  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M7.5 2.5L4 6L7.5 9.5" />
   </svg>
 );
 
-const ChevronRight: React.FC = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-    <path d="M4 2L8 6L4 10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+const ChevronRight = () => (
+  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M4.5 2.5L8 6L4.5 9.5" />
   </svg>
 );
 
-const DoubleChevronLeft: React.FC = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-    <path d="M9 2L5 6L9 10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M5 2L1 6L5 10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+const DoubleChevronLeft = () => (
+  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M9.5 2.5L6 6L9.5 9.5" />
+    <path d="M5.5 2.5L2 6L5.5 9.5" />
   </svg>
 );
 
-const DoubleChevronRight: React.FC = () => (
-  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
-    <path d="M3 2L7 6L3 10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
-    <path d="M7 2L11 6L7 10" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round"/>
+const DoubleChevronRight = () => (
+  <svg width="11" height="11" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M2.5 2.5L6 6L2.5 9.5" />
+    <path d="M6.5 2.5L10 6L6.5 9.5" />
   </svg>
 );
 
-const styles: { [key: string]: React.CSSProperties } = {
-  singleRowContainer: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: '0.4em',
-    flexWrap: 'wrap',
-    width: '100%',
-    margin: '0.25em 0'
-  },
-  quickPeriodContainer: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    backgroundColor: '#F2F2F7',
-    borderRadius: '6px',
-    padding: '2px',
-    gap: '2px',
-    border: '1px solid #E5E5EA',
-    userSelect: 'none'
-  },
-  quickPeriodButton: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: '4px',
-    border: '1px solid transparent',
-    fontWeight: 700,
-    cursor: 'pointer',
-    transition: 'all 0.15s ease-in-out',
-    outline: 'none'
-  },
-  periodNavigationBlock: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '0.25em',
-    flexWrap: 'nowrap',
-    whiteSpace: 'nowrap'
-  },
-  navButton: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '1.8em',
-    height: '1.8em',
-    border: '1px solid #E0E0E0',
-    borderRadius: '4px',
-    background: '#F8F8F8',
-    color: '#555555',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease'
-  },
-  navButtonDisabled: {
-    opacity: 0.4,
-    cursor: 'not-allowed'
-  },
-  yearNavButton: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    width: '1.8em',
-    height: '1.8em',
-    border: '1px solid #E0E0E0',
-    borderRadius: '4px',
-    background: '#FAFAFA',
-    color: '#777777',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-    fontSize: '0.85em'
-  },
-  monthDisplay: {
-    padding: '0.3em 0.6em',
-    border: '1px solid #E0E0E0',
-    borderRadius: '4px',
-    background: '#FAFAFA',
-    color: '#333333',
-    fontFamily: 'inherit',
-    fontWeight: 600,
-    minWidth: '4.5em',
-    textAlign: 'center',
-    cursor: 'pointer',
-    transition: 'all 0.15s ease',
-    position: 'relative' as const,
-    userSelect: 'none' as const
-  },
-  selectionBadge: {
-    position: 'absolute' as const,
-    top: '-4px',
-    right: '-4px',
-    backgroundColor: '#007AFF',
-    color: 'white',
-    fontWeight: 'bold',
-    padding: '1px 4px',
-    borderRadius: '8px',
-    minWidth: '14px'
-  },
-  dropdownContainer: {
-    position: 'relative' as const
-  }
+const CalendarMiniIcon = () => (
+  <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="2" y="3" width="12" height="11" rx="2" />
+    <path d="M5 1.5V4M11 1.5V4M2 6.5H14" />
+  </svg>
+);
+
+const STEP_LABELS: Record<CalendarGranularity, { prev: string; next: string; jumpPrev: string; jumpNext: string }> = {
+  Y: { prev: "Año anterior", next: "Año siguiente", jumpPrev: "5 años atrás", jumpNext: "5 años adelante" },
+  H: { prev: "Semestre anterior", next: "Semestre siguiente", jumpPrev: "Año anterior", jumpNext: "Año siguiente" },
+  Q: { prev: "Trimestre anterior", next: "Trimestre siguiente", jumpPrev: "Año anterior", jumpNext: "Año siguiente" },
+  M: { prev: "Mes anterior", next: "Mes siguiente", jumpPrev: "Año anterior", jumpNext: "Año siguiente" },
+  D: { prev: "Día anterior", next: "Día siguiente", jumpPrev: "Mes anterior", jumpNext: "Mes siguiente" }
+};
+
+const DIALOG_TITLES: Record<CalendarGranularity, string> = {
+  Y: "Seleccionar año",
+  H: "Seleccionar semestre",
+  Q: "Seleccionar trimestre",
+  M: "Seleccionar mes",
+  D: "Seleccionar día"
 };
 
 export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
@@ -171,11 +103,12 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
   to,
   minDate,
   maxDate,
+  locale,
   fontSize,
-  selectedMonths = [],
-  showSelectionBadge = false,
+  fontFamily,
+  theme,
   disabled = false,
-  granularity = "M",
+  granularity,
   showGranularityYear = true,
   showGranularityHalfYear = true,
   showGranularityQuarter = true,
@@ -184,178 +117,99 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
   activePresetId,
   showThisPeriod = true,
   showPrevPeriod = true,
-  periodContrastColor,
+  showInlineClear = false,
   onPresetClick,
   onGranularityChange,
   onNavigatePeriod,
   onNavigateYear,
-  onPrevMonth,
-  onNextMonth,
-  onMonthsSelected,
-  onPeriodResultSelected,
-  monthsBack = 36,
-  monthsForward = 6
+  onClear,
+  onPeriodResultSelected
 }) => {
   const dialogSupported = host.hostCapabilities?.allowModalDialog !== false;
-  const accentColor = periodContrastColor || "#2563EB";
+  const hasFilter = Boolean(from || to);
 
-  // Native <button> elements don't reliably inherit font-size from ancestors
-  // across hosts (Power BI's own canvas styles can win over CSS em/rem
-  // inheritance on form controls) - compute explicit px from the configured
-  // base size instead of relying on the cascade.
-  const baseFontSize = fontSize && fontSize > 0 ? fontSize : 12;
-  const quickPeriodButtonSizeStyle: React.CSSProperties = {
-    height: `${Math.round(baseFontSize * 1.6)}px`,
-    padding: `0 ${Math.round(baseFontSize * 0.5)}px`,
-    fontFamily: 'inherit',
-    fontSize: `${Math.round(baseFontSize * 0.65)}px`
-  };
-  const monthDisplaySizeStyle: React.CSSProperties = {
-    fontSize: `${Math.round(baseFontSize * 0.88)}px`
-  };
-  const selectionBadgeSizeStyle: React.CSSProperties = {
-    fontSize: `${Math.round(baseFontSize * 0.65)}px`
-  };
+  const thisRaw = getRange("thisPeriod", granularity);
+  const prevRaw = getRange("prevPeriod", granularity);
+  const thisClamped = clampRangeToLimits(thisRaw, minDate, maxDate);
+  const prevClamped = clampRangeToLimits(prevRaw, minDate, maxDate);
 
-  const currentGranularity = granularity || "M";
-  const thisRange = getRange("thisPeriod", currentGranularity);
-  const prevRange = getRange("prevPeriod", currentGranularity);
+  const isThisPeriodActive =
+    hasFilter &&
+    (activePresetId === "thisPeriod" || isRangeMatch(from, to, thisClamped.from, thisClamped.to));
+  const isPrevPeriodActive =
+    hasFilter &&
+    (activePresetId === "prevPeriod" || isRangeMatch(from, to, prevClamped.from, prevClamped.to));
 
-  const activeFrom = from || navMonth;
-  const activeTo = to || navMonth;
+  const isThisDisabled = disabled || isRangeOutOfBounds(thisRaw, minDate, maxDate);
+  const isPrevPresetDisabled = disabled || isRangeOutOfBounds(prevRaw, minDate, maxDate);
 
-  const isThisPeriodActive = activePresetId === "thisPeriod" || isRangeMatch(activeFrom, activeTo, thisRange.from, thisRange.to);
-  const isPrevPeriodActive = activePresetId === "prevPeriod" || isRangeMatch(activeFrom, activeTo, prevRange.from, prevRange.to);
+  const refDate = from || navMonth || new Date();
+  const isPrevDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("period", -1, refDate, granularity), minDate, maxDate);
+  const isNextDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("period", 1, refDate, granularity), minDate, maxDate);
+  const isPrevYearDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("year", -1, refDate, granularity), minDate, maxDate);
+  const isNextYearDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("year", 1, refDate, granularity), minDate, maxDate);
 
   const getDisplayText = (): string => {
-    if (selectedMonths.length > 1) {
-      return `${selectedMonths.length} meses`;
+    if (!from && !to) return "Sin filtro";
+    if (from && to) {
+      const matched = inferGranularity(from, to);
+      if (matched) return formatCalendarPeriod(from, matched, locale);
+      return formatDateRangeCompact(from, to, locale);
     }
-    if (selectedMonths.length === 1) {
-      const [year, month] = selectedMonths[0].split('-').map(Number);
-      const targetDate = new Date(year, month - 1, 1);
-      return formatMonthYear(targetDate, 'es-CL');
-    }
-    const targetDate = navMonth || new Date();
-    return formatCalendarPeriod(targetDate, granularity);
+    return formatCalendarPeriod((from || to) as Date, granularity, locale);
   };
 
-  // Disabled state must mirror the *prospective* range navigation would
-  // produce (useDateFilter.navigatePeriod/navigateYear via getAdjacentRange),
-  // not the currently active range — otherwise buttons and actual navigation
-  // drift apart (button stays clickable past the boundary, or disables too
-  // early).
-  const refDate = activeFrom || navMonth || new Date();
-  const isPrevDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("period", -1, refDate, currentGranularity), minDate, maxDate);
-  const isNextDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("period", 1, refDate, currentGranularity), minDate, maxDate);
-  const isPrevYearDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("year", -1, refDate, currentGranularity), minDate, maxDate);
-  const isNextYearDisabled = disabled || isRangeOutOfBounds(getAdjacentRange("year", 1, refDate, currentGranularity), minDate, maxDate);
+  const thisTooltip = `Período actual (${formatCalendarPeriod(thisRaw.from, granularity, locale)})`;
+  const prevTooltip = `Período anterior (${formatCalendarPeriod(prevRaw.from, granularity, locale)})`;
+  const stepLabels = STEP_LABELS[granularity];
 
-  const prevButtonStyle = isPrevDisabled
-    ? { ...styles.navButton, ...styles.navButtonDisabled }
-    : styles.navButton;
+  const handleOpenPicker = () => {
+    if (disabled || !dialogSupported) return;
 
-  const handlePrev = () => {
-    if (onNavigatePeriod) {
-      onNavigatePeriod(-1);
-    } else {
-      onPrevMonth();
-    }
-  };
-
-  const handleNext = () => {
-    if (onNavigatePeriod) {
-      onNavigatePeriod(1);
-    } else {
-      onNextMonth();
-    }
-  };
-
-  const handlePrevYear = () => {
-    if (onNavigateYear) {
-      onNavigateYear(-1);
-    } else {
-      for (let i = 0; i < 12; i++) onPrevMonth();
-    }
-  };
-
-  const handleNextYear = () => {
-    if (onNavigateYear) {
-      onNavigateYear(1);
-    } else {
-      for (let i = 0; i < 12; i++) onNextMonth();
-    }
-  };
-
-  const handleOpenMonthPicker = () => {
-    if (!dialogSupported) return;
-
-    const dialogTitle = granularity === "Y"
-      ? "Seleccionar Año"
-      : (granularity === "H" ? "Seleccionar Semestre" : (granularity === "Q" ? "Seleccionar Trimestre" : (granularity === "D" ? "Seleccionar Día" : "Seleccionar Mes")));
-
-    const dialogHeight = granularity === "D" ? 380 : (granularity === "Y" || granularity === "H" || granularity === "Q" ? 340 : 420);
-
-    const currentDateStr = (from || navMonth || new Date()).toISOString();
+    const dialogHeight = granularity === "D" ? 370 : granularity === "M" ? 410 : 300;
+    const selectedMonth = from ? `${from.getFullYear()}-${String(from.getMonth() + 1).padStart(2, "0")}` : undefined;
 
     host.openModalDialog(
       MonthPickerDialog.id,
       {
-        title: dialogTitle,
+        title: DIALOG_TITLES[granularity],
         size: { width: 320, height: dialogHeight },
-        position: { type: powerbi.VisualDialogPositionType.RelativeToVisual, left: 0, top: 30 },
+        position: { type: powerbi.VisualDialogPositionType.RelativeToVisual, left: 0, top: 32 },
         actionButtons: [powerbi.DialogAction.OK, powerbi.DialogAction.Cancel]
       },
       {
-        selectedMonths,
-        monthsBack,
-        monthsForward,
-        singleSelect: granularity === "M" || granularity === "Y" || granularity === "D",
         granularity,
-        currentDate: currentDateStr,
+        selectedMonth,
+        currentDate: hasFilter ? toISOInput(from || to) : undefined,
         minDate: minDate ? toISOInput(minDate) : undefined,
         maxDate: maxDate ? toISOInput(maxDate) : undefined,
-        fontSize
+        monthsBack: 36,
+        monthsForward: 6,
+        locale,
+        fontSize,
+        fontFamily,
+        theme
       }
     ).then((result: powerbi.extensibility.visual.ModalDialogResult) => {
-      if (result.actionId === powerbi.DialogAction.OK) {
-        const resultState = result.resultState as PeriodPickerResult | undefined;
-        if (onPeriodResultSelected && resultState) {
-          onPeriodResultSelected(resultState);
-        } else if (resultState?.selectedMonths) {
-          onMonthsSelected(resultState.selectedMonths);
-        }
+      if (result.actionId === powerbi.DialogAction.OK && result.resultState) {
+        onPeriodResultSelected(result.resultState as PeriodPickerResult);
       }
-    }).catch(() => {
-    });
+    }).catch(() => {});
   };
 
   return (
-    <div style={styles.singleRowContainer}>
-      {/* CP / PP Quick Period Selector */}
-      {(showThisPeriod || showPrevPeriod) && onPresetClick && (
-        <div style={styles.quickPeriodContainer} role="group" aria-label="Selección rápida de período">
+    <div className="dx-toolbar">
+      {(showThisPeriod || showPrevPeriod) && (
+        <div className="dx-segmented" role="group" aria-label="Accesos rápidos de período">
           {showThisPeriod && (
             <button
               type="button"
+              className={`dx-seg-btn ${isThisPeriodActive ? "dx-seg-btn--active" : "dx-seg-btn--preset"}`}
               onClick={() => onPresetClick("thisPeriod")}
-              style={{
-                ...styles.quickPeriodButton,
-                ...quickPeriodButtonSizeStyle,
-                ...(isThisPeriodActive ? {
-                  backgroundColor: accentColor,
-                  color: '#FFFFFF',
-                  borderColor: accentColor
-                } : {
-                  backgroundColor: `${accentColor}18`,
-                  color: accentColor,
-                  borderColor: `${accentColor}40`
-                }),
-                ...(disabled ? styles.navButtonDisabled : {})
-              }}
-              disabled={disabled}
-              title="Este Período (CP) - según granularidad (Año/Mes/Día)"
-              aria-label="Este Período (CP)"
+              disabled={isThisDisabled}
+              title={thisTooltip}
+              aria-label={thisTooltip}
+              aria-pressed={isThisPeriodActive}
             >
               CP
             </button>
@@ -363,24 +217,12 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
           {showPrevPeriod && (
             <button
               type="button"
+              className={`dx-seg-btn ${isPrevPeriodActive ? "dx-seg-btn--active" : "dx-seg-btn--preset"}`}
               onClick={() => onPresetClick("prevPeriod")}
-              style={{
-                ...styles.quickPeriodButton,
-                ...quickPeriodButtonSizeStyle,
-                ...(isPrevPeriodActive ? {
-                  backgroundColor: accentColor,
-                  color: '#FFFFFF',
-                  borderColor: accentColor
-                } : {
-                  backgroundColor: `${accentColor}18`,
-                  color: accentColor,
-                  borderColor: `${accentColor}40`
-                }),
-                ...(disabled ? styles.navButtonDisabled : {})
-              }}
-              disabled={disabled}
-              title="Período Anterior (PP) - según granularidad (Año/Mes/Día)"
-              aria-label="Período Anterior (PP)"
+              disabled={isPrevPresetDisabled}
+              title={prevTooltip}
+              aria-label={prevTooltip}
+              aria-pressed={isPrevPeriodActive}
             >
               PP
             </button>
@@ -388,90 +230,95 @@ export const MonthSelector: React.FC<MonthSelectorProps> = React.memo(({
         </div>
       )}
 
-      {/* Granularity Selector (Y / M / D) */}
-      {onGranularityChange && (
-        <GranularitySelector
-          activeMode={granularity}
-          onModeChange={onGranularityChange}
-          disabled={disabled}
-          showYear={showGranularityYear}
-          showHalfYear={showGranularityHalfYear}
-          showQuarter={showGranularityQuarter}
-          showMonth={showGranularityMonth}
-          showDay={showGranularityDay}
-          fontSize={fontSize}
-        />
-      )}
+      <GranularitySelector
+        activeMode={granularity}
+        onModeChange={onGranularityChange}
+        disabled={disabled}
+        showYear={showGranularityYear}
+        showHalfYear={showGranularityHalfYear}
+        showQuarter={showGranularityQuarter}
+        showMonth={showGranularityMonth}
+        showDay={showGranularityDay}
+      />
 
-      {/* Unbreakable Period Navigation Block: << < [ Month ] > >> */}
-      <div style={styles.periodNavigationBlock}>
-        {/* Year navigation - previous year / 5-year step (<<) */}
+      <div className="dx-stepper" role="group" aria-label="Navegación de período">
         <button
-          title={granularity === "Y" ? "5 años atrás" : "Año anterior"}
           type="button"
-          onClick={handlePrevYear}
-          style={isPrevYearDisabled ? { ...styles.yearNavButton, ...styles.navButtonDisabled } : styles.yearNavButton}
+          className="dx-step-btn dx-step-btn--jump"
+          onClick={() => onNavigateYear(-1)}
           disabled={isPrevYearDisabled}
-          aria-label="Ir al año anterior"
+          title={stepLabels.jumpPrev}
+          aria-label={stepLabels.jumpPrev}
         >
           <DoubleChevronLeft />
         </button>
 
-        {/* Period navigation - previous period (<) */}
         <button
-          title={`Período anterior (${granularity})`}
           type="button"
-          onClick={handlePrev}
-          style={prevButtonStyle}
+          className="dx-step-btn"
+          onClick={() => onNavigatePeriod(-1)}
           disabled={isPrevDisabled}
-          aria-label="Período anterior"
+          title={stepLabels.prev}
+          aria-label={stepLabels.prev}
         >
           <ChevronLeft />
         </button>
 
-        {/* Period display button */}
-        <div style={styles.dropdownContainer}>
-          <button
-            type="button"
-            onClick={handleOpenMonthPicker}
-            style={{ ...styles.monthDisplay, ...monthDisplaySizeStyle }}
-            title={dialogSupported ? "Click para seleccionar período" : "Selección de período no disponible"}
-            aria-label="Selector de período"
-            disabled={disabled || !dialogSupported}
-          >
-            {getDisplayText()}
-            {showSelectionBadge && selectedMonths.length > 1 && (
-              <span style={{ ...styles.selectionBadge, ...selectionBadgeSizeStyle }}>{selectedMonths.length}</span>
-            )}
-          </button>
-        </div>
-
-        {/* Period navigation - next period (>) */}
         <button
-          title={`Período siguiente (${granularity})`}
           type="button"
-          onClick={handleNext}
-          style={isNextDisabled ? { ...styles.navButton, ...styles.navButtonDisabled } : styles.navButton}
+          className={`dx-period-trigger${!hasFilter ? " dx-period-trigger--empty" : ""}`}
+          onClick={handleOpenPicker}
+          disabled={disabled || !dialogSupported}
+          title={dialogSupported ? "Elegir período en calendario" : "Selector modal no disponible"}
+          aria-label={`Período activo: ${getDisplayText()}. Clic para cambiar.`}
+        >
+          {dialogSupported && (
+            <span className="dx-period-icon">
+              <CalendarMiniIcon />
+            </span>
+          )}
+          <span>{getDisplayText()}</span>
+        </button>
+
+        <button
+          type="button"
+          className="dx-step-btn"
+          onClick={() => onNavigatePeriod(1)}
           disabled={isNextDisabled}
-          aria-label="Período siguiente"
+          title={stepLabels.next}
+          aria-label={stepLabels.next}
         >
           <ChevronRight />
         </button>
 
-        {/* Year navigation - next year / 5-year step (>>) */}
         <button
-          title={granularity === "Y" ? "5 años adelante" : "Año siguiente"}
           type="button"
-          onClick={handleNextYear}
-          style={isNextYearDisabled ? { ...styles.yearNavButton, ...styles.navButtonDisabled } : styles.yearNavButton}
+          className="dx-step-btn dx-step-btn--jump"
+          onClick={() => onNavigateYear(1)}
           disabled={isNextYearDisabled}
-          aria-label="Ir al año siguiente"
+          title={stepLabels.jumpNext}
+          aria-label={stepLabels.jumpNext}
         >
           <DoubleChevronRight />
         </button>
       </div>
+
+      {showInlineClear && (
+        <button
+          type="button"
+          className="dx-inline-clear"
+          onClick={onClear}
+          disabled={disabled}
+          title="Limpiar filtro"
+          aria-label="Limpiar filtro activo"
+        >
+          <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <path d="M2.5 2.5L9.5 9.5M9.5 2.5L2.5 9.5" />
+          </svg>
+        </button>
+      )}
     </div>
   );
 });
 
-MonthSelector.displayName = 'MonthSelector';
+MonthSelector.displayName = "MonthSelector";

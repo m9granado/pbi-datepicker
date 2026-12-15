@@ -1,104 +1,730 @@
-/* DateX - Power BI Custom Visual Styles */
-* {
+/* DateX v3 — Unified Power BI Custom Visual & Modal Styles */
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
-.pbi-datepicker {
-  font-family: var(--pbi-font, 'Segoe UI', sans-serif);
-  font-size: var(--pbi-font-size, 12px);
-  color: var(--pbi-fg, inherit);
-  background: var(--pbi-bg, transparent);
-  padding: 4px;
+html,
+body {
+  margin: 0;
+  padding: 0;
   width: 100%;
   height: 100%;
-  box-sizing: border-box;
+  background: transparent;
 }
 
-.pbi-datepicker.card {
-  background: var(--pbi-bg, transparent);
-  border: none;
-  border-radius: 4px;
+.dx-host {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
 }
 
-/* Rows and fields */
-.pbi-datepicker .row {
+.dx-root,
+.dx-dialog {
+  --dx-accent: #2563EB;
+  --dx-accent-fg: #FFFFFF;
+  --dx-accent-soft: rgba(37, 99, 235, 0.10);
+  --dx-accent-border: rgba(37, 99, 235, 0.30);
+  --dx-fg: #252423;
+  --dx-fg-muted: #605E5C;
+  --dx-surface: #FFFFFF;
+  --dx-surface-subtle: #F3F2F1;
+  --dx-border: #D2D0CE;
+  --dx-border-subtle: #E1DFDD;
+  --dx-danger: #C50F1F;
+  --dx-danger-soft: #FDF3F4;
+  --dx-radius-sm: 3px;
+  --dx-radius-md: 4px;
+  --dx-font: 'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif;
+  --dx-font-size: 11px;
+  --dx-control-h: 22px;
+
+  font-family: var(--dx-font);
+  font-size: var(--dx-font-size);
+  color: var(--dx-fg);
+  line-height: 1.25;
+  -webkit-font-smoothing: antialiased;
+}
+
+.dx-root {
+  width: 100%;
+  height: 100%;
+  padding: 2px 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+}
+
+.dx-root.dx-compact {
+  padding: 1px 2px;
+  gap: 2px;
+}
+
+/* Low-specificity base reset so component classes always win on color/font-size */
+button,
+input {
+  font-family: var(--dx-font);
+  font-size: var(--dx-font-size);
+  margin: 0;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--dx-accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Primary Period Toolbar ---------- */
+.dx-toolbar {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
   flex-wrap: wrap;
-  margin-bottom: 8px;
+  gap: 5px;
+  width: 100%;
 }
 
-.pbi-datepicker .field,
-.pbi-datepicker input[type="date"] {
-  height: 2.2em;
-  padding: 0 0.5em;
-  border: 1px solid var(--pbi-border, #D1D1D6);
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--pbi-fg, #1D1D1F);
-  font-family: inherit;
-  font-size: 0.9em;
-  transition: all 0.15s ease;
-}
-
-.pbi-datepicker input[type="date"]:focus {
-  outline: none;
-  border-color: var(--pbi-accent, #007AFF);
-  box-shadow: 0 0 0 2px rgba(0, 122, 255, 0.2);
-}
-
-/* Chips / Presets */
-.pbi-datepicker .chips {
-  display: flex;
+/* Narrow sidebar (Formato C, ~190-280px): Row 1 = CP/PP + Y/H/Q/M/D, Row 2 = full-width stepper */
+.dx-narrow .dx-toolbar {
+  justify-content: space-between;
   gap: 4px;
-  flex-wrap: wrap;
-  margin-top: 6px;
 }
 
-.pbi-datepicker .chip {
-  padding: 0.3em 0.65em;
-  border: 1px solid var(--pbi-border, #D1D1D6);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.8);
-  color: var(--pbi-fg, #1D1D1F);
-  font-family: inherit;
-  font-size: 0.8em;
+.dx-narrow .dx-stepper {
+  flex: 1 0 100%;
+  width: 100%;
+}
+
+.dx-narrow .dx-period-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Segmented control (CP/PP & Y/H/Q/M/D) */
+.dx-segmented {
+  display: inline-flex;
+  align-items: center;
+  background: var(--dx-surface-subtle);
+  border: 1px solid var(--dx-border-subtle);
+  border-radius: var(--dx-radius-md);
+  padding: 1px;
+  gap: 1px;
+  height: var(--dx-control-h);
+  user-select: none;
+}
+
+.dx-seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: calc(var(--dx-control-h) - 4px);
+  min-width: calc(var(--dx-control-h) - 3px);
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: var(--dx-radius-sm);
+  background: transparent;
+  color: var(--dx-fg-muted);
+  font-size: calc(var(--dx-font-size) * 0.86);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.dx-narrow .dx-seg-btn {
+  min-width: 18px;
+  padding: 0 4px;
+}
+
+.dx-seg-btn:hover:not(:disabled) {
+  background: var(--dx-surface);
+  color: var(--dx-fg);
+}
+
+.dx-seg-btn.dx-seg-btn--preset {
+  color: var(--dx-accent);
+  background: var(--dx-surface);
+  border-color: var(--dx-accent-border);
+  font-weight: 700;
+}
+
+.dx-seg-btn.dx-seg-btn--preset:hover:not(:disabled) {
+  background: var(--dx-accent-soft);
+  border-color: var(--dx-accent);
+  color: var(--dx-accent);
+}
+
+.dx-seg-btn.dx-seg-btn--active,
+.dx-seg-btn.dx-seg-btn--active:hover:not(:disabled) {
+  background: var(--dx-accent);
+  color: var(--dx-accent-fg);
+  border-color: var(--dx-accent);
+}
+
+.dx-seg-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Unbreakable period stepper: << < [ Period ] > >> */
+.dx-stepper {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+  background: var(--dx-surface);
+  border: 1px solid var(--dx-border);
+  border-radius: var(--dx-radius-md);
+  height: var(--dx-control-h);
+  overflow: hidden;
+  user-select: none;
+}
+
+.dx-step-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(var(--dx-control-h) - 1px);
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--dx-fg-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dx-step-btn--jump {
+  width: calc(var(--dx-control-h) - 3px);
+  opacity: 0.8;
+}
+
+.dx-step-btn:hover:not(:disabled) {
+  background: var(--dx-surface-subtle);
+  color: var(--dx-fg);
+  opacity: 1;
+}
+
+.dx-step-btn:disabled {
+  opacity: 0.28;
+  cursor: not-allowed;
+}
+
+.dx-period-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  min-width: 72px;
+  padding: 0 7px;
+  border: none;
+  border-left: 1px solid var(--dx-border-subtle);
+  border-right: 1px solid var(--dx-border-subtle);
+  background: transparent;
+  color: var(--dx-fg);
+  font-size: calc(var(--dx-font-size) * 0.94);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dx-period-trigger:hover:not(:disabled) {
+  background: var(--dx-accent-soft);
+  color: var(--dx-accent);
+}
+
+.dx-period-trigger--empty {
+  color: var(--dx-fg-muted);
+  font-weight: 500;
+}
+
+.dx-period-trigger:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.dx-period-icon {
+  display: inline-flex;
+  align-items: center;
+  opacity: 0.65;
+  flex-shrink: 0;
+}
+
+.dx-inline-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--dx-control-h);
+  height: var(--dx-control-h);
+  border: 1px solid var(--dx-border);
+  border-radius: var(--dx-radius-md);
+  background: var(--dx-surface);
+  color: var(--dx-fg-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.dx-inline-clear:hover:not(:disabled) {
+  background: var(--dx-danger-soft);
+  border-color: var(--dx-danger);
+  color: var(--dx-danger);
+}
+
+/* ---------- Date Inputs ---------- */
+.dx-inputs-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  width: 100%;
+}
+
+.dx-inputs-row {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.dx-date-input {
+  height: var(--dx-control-h);
+  padding: 0 6px;
+  border: 1px solid var(--dx-border);
+  border-radius: var(--dx-radius-sm);
+  background: var(--dx-surface);
+  color: var(--dx-fg);
+  font-size: calc(var(--dx-font-size) * 0.92);
+  appearance: auto;
+  -webkit-appearance: auto;
+  transition: border-color 0.12s ease;
+}
+
+.dx-date-input:hover:not(:disabled) {
+  border-color: var(--dx-accent);
+}
+
+.dx-date-input:disabled {
+  background: var(--dx-surface-subtle);
+  color: var(--dx-fg-muted);
+  cursor: not-allowed;
+}
+
+.dx-inputs-sep {
+  color: var(--dx-fg-muted);
+  user-select: none;
+}
+
+.dx-inputs-note {
+  font-size: calc(var(--dx-font-size) * 0.82);
+  color: var(--dx-accent);
+}
+
+/* ---------- Filter Status Line ---------- */
+.dx-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--dx-surface);
+  border: 1px solid var(--dx-border);
+  color: var(--dx-fg);
+  font-size: calc(var(--dx-font-size) * 0.86);
+  line-height: 1.3;
+}
+
+.dx-status--empty {
+  background: transparent;
+  border-color: transparent;
+  color: var(--dx-fg-muted);
+  padding: 0 4px;
+}
+
+.dx-status__dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--dx-accent);
+  flex-shrink: 0;
+}
+
+.dx-status__preset {
+  font-weight: 700;
+  color: var(--dx-accent);
+  flex-shrink: 0;
+}
+
+.dx-status__text {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dx-status__clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--dx-fg-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.dx-status__clear:hover:not(:disabled) {
+  background: var(--dx-accent);
+  color: var(--dx-accent-fg);
+}
+
+/* ---------- Activity Log ---------- */
+.dx-log {
+  width: 100%;
+  border-top: 1px solid var(--dx-border-subtle);
+  padding-top: 3px;
+  margin-top: 1px;
+}
+
+.dx-log__body {
+  max-height: 44px;
+  overflow-y: auto;
+  font-family: Consolas, 'Cascadia Mono', monospace;
+  font-size: calc(var(--dx-font-size) * 0.8);
+  line-height: 1.28;
+  color: var(--dx-fg-muted);
+}
+
+.dx-log__empty {
+  font-style: italic;
+  opacity: 0.75;
+}
+
+.dx-log__entry {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- Alert & Guidance States ---------- */
+.dx-alert-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+}
+
+.dx-alert {
+  width: 100%;
+  max-width: 420px;
+  padding: 8px 10px;
+  border-radius: var(--dx-radius-md);
+  border: 1px solid var(--dx-border);
+  background: var(--dx-surface);
+  text-align: left;
+  font-size: calc(var(--dx-font-size) * 0.94);
+  line-height: 1.38;
+}
+
+.dx-alert--info {
+  background: #F0F7FF;
+  border-color: #BFDBFE;
+  color: #1E3A8A;
+}
+
+.dx-alert--warning {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+  color: #78350F;
+}
+
+.dx-alert__head {
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.dx-alert__msg {
+  margin: 0;
+  opacity: 0.95;
+}
+
+.dx-alert__steps {
+  margin: 5px 0 0;
+  padding: 5px 8px 5px 22px;
+  border-radius: var(--dx-radius-sm);
+  background: rgba(255, 255, 255, 0.72);
+  font-size: calc(var(--dx-font-size) * 0.88);
+}
+
+.dx-alert__steps li + li {
+  margin-top: 2px;
+}
+
+/* ---------- Native Power BI Modal Dialog ---------- */
+.dx-dialog {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  background: var(--dx-surface);
+}
+
+.dx-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--dx-border-subtle);
+  flex-shrink: 0;
+}
+
+.dx-dialog__title {
+  font-weight: 600;
+  font-size: calc(var(--dx-font-size) * 1.08);
+  color: var(--dx-fg);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dx-dialog__clear {
+  padding: 3px 9px;
+  border: 1px solid var(--dx-border);
+  border-radius: var(--dx-radius-sm);
+  background: var(--dx-surface);
+  color: var(--dx-fg-muted);
+  font-size: calc(var(--dx-font-size) * 0.88);
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  flex-shrink: 0;
+  transition: background-color 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
-.pbi-datepicker .chip:hover {
-  background: var(--pbi-hover-bg, #F2F2F7);
-  border-color: var(--pbi-accent, #007AFF);
+.dx-dialog__clear:hover {
+  background: var(--dx-danger-soft);
+  border-color: var(--dx-danger);
+  color: var(--dx-danger);
 }
 
-.pbi-datepicker .chip.active {
-  background: var(--pbi-accent, #007AFF);
-  color: #FFFFFF;
-  border-color: var(--pbi-accent, #007AFF);
+.dx-dialog__body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 12px 14px;
 }
 
-/* High Contrast Mode for Power BI Accessibility */
+.dx-nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.dx-nav-bar__label {
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--dx-fg);
+}
+
+.dx-nav-bar__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.dx-nav-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--dx-border);
+  border-radius: var(--dx-radius-sm);
+  background: var(--dx-surface);
+  color: var(--dx-fg);
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.dx-nav-icon-btn:hover:not(:disabled) {
+  background: var(--dx-surface-subtle);
+  border-color: var(--dx-accent);
+}
+
+.dx-nav-icon-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.dx-today-btn {
+  padding: 2px 8px;
+  height: 26px;
+  border: 1px solid var(--dx-accent-border);
+  border-radius: var(--dx-radius-sm);
+  background: var(--dx-accent-soft);
+  color: var(--dx-accent);
+  font-size: calc(var(--dx-font-size) * 0.86);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dx-today-btn:hover:not(:disabled) {
+  background: var(--dx-accent);
+  color: var(--dx-accent-fg);
+}
+
+/* Grids inside modal */
+.dx-grid-years {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.dx-grid-periods {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.dx-month-group {
+  margin-bottom: 12px;
+}
+
+.dx-month-group:last-child {
+  margin-bottom: 0;
+}
+
+.dx-month-group__year {
+  font-size: calc(var(--dx-font-size) * 0.9);
+  font-weight: 700;
+  color: var(--dx-fg-muted);
+  padding: 2px 4px 5px;
+  border-bottom: 1px solid var(--dx-border-subtle);
+  margin-bottom: 6px;
+}
+
+.dx-grid-months {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.dx-grid-weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  margin-bottom: 4px;
+  text-align: center;
+}
+
+.dx-weekday {
+  font-size: calc(var(--dx-font-size) * 0.84);
+  font-weight: 600;
+  color: var(--dx-fg-muted);
+  padding: 2px 0;
+}
+
+.dx-grid-days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 3px;
+}
+
+.dx-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border: 1px solid var(--dx-border-subtle);
+  border-radius: var(--dx-radius-md);
+  background: var(--dx-surface-subtle);
+  color: var(--dx-fg);
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.dx-cell--day {
+  padding: 0;
+  aspect-ratio: 1;
+  border-radius: var(--dx-radius-sm);
+  border-color: transparent;
+  font-size: calc(var(--dx-font-size) * 0.94);
+}
+
+.dx-cell--outside {
+  background: transparent;
+  color: var(--dx-fg-muted);
+  opacity: 0.55;
+}
+
+.dx-cell:hover:not(:disabled) {
+  background: var(--dx-accent-soft);
+  border-color: var(--dx-accent-border);
+  color: var(--dx-accent);
+}
+
+.dx-cell--today {
+  border-color: var(--dx-accent);
+  font-weight: 700;
+}
+
+.dx-cell.dx-cell--selected,
+.dx-cell.dx-cell--selected:hover:not(:disabled) {
+  background: var(--dx-accent);
+  border-color: var(--dx-accent);
+  color: var(--dx-accent-fg);
+  font-weight: 700;
+}
+
+.dx-cell:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.dx-cell__sub {
+  font-size: calc(var(--dx-font-size) * 0.8);
+  font-weight: 400;
+  opacity: 0.82;
+}
+
+/* ---------- High Contrast Mode ---------- */
 @media (forced-colors: active) {
-  .pbi-datepicker {
+  .dx-root,
+  .dx-dialog {
     forced-color-adjust: none;
     background: Canvas;
     color: CanvasText;
   }
-  .pbi-datepicker button,
-  .pbi-datepicker input {
+
+  .dx-root button,
+  .dx-root input,
+  .dx-dialog button {
     border: 1px solid ButtonText !important;
     background: ButtonFace !important;
     color: ButtonText !important;
   }
-  .pbi-datepicker button:hover,
-  .pbi-datepicker button:focus {
-    border-color: Highlight !important;
-    color: Highlight !important;
-  }
-  .pbi-datepicker .chip.active {
+
+  .dx-seg-btn--active,
+  .dx-cell--selected {
     background: Highlight !important;
     color: HighlightText !important;
     border-color: Highlight !important;

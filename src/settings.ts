@@ -2,33 +2,16 @@
 import powerbi from "powerbi-visuals-api";
 import { formattingSettings } from "powerbi-visuals-utils-formattingmodel";
 
-// General Settings Card
 class GeneralSettingsCard extends formattingSettings.SimpleCard {
   name: string = "general";
-  displayName: string = "General";
-
-  fontSize = new formattingSettings.NumUpDown({
-    name: "fontSize",
-    displayName: "Tamaño de Fuente",
-    value: 12,
-    options: {
-      minValue: {
-        type: powerbi.visuals.ValidatorType.Min,
-        value: 8
-      },
-      maxValue: {
-        type: powerbi.visuals.ValidatorType.Max,
-        value: 24
-      }
-    }
-  });
+  displayName: string = "Apariencia y fuente";
 
   fontPreset = new formattingSettings.ItemDropdown({
     name: "fontPreset",
-    displayName: "Fuente Predeterminada",
-    value: { value: "", displayName: "Custom" },
+    displayName: "Fuente predeterminada",
+    value: { value: "", displayName: "Sistema / Personalizada" },
     items: [
-      { value: "", displayName: "Custom" },
+      { value: "", displayName: "Sistema / Personalizada" },
       { value: "segoe", displayName: "Segoe UI" },
       { value: "roboto", displayName: "Roboto" },
       { value: "arial", displayName: "Arial" }
@@ -37,14 +20,25 @@ class GeneralSettingsCard extends formattingSettings.SimpleCard {
 
   fontFamily = new formattingSettings.TextInput({
     name: "fontFamily",
-    displayName: "Fuente Personalizada",
+    displayName: "Fuente personalizada",
     value: "",
     placeholder: "ej: Segoe UI, Arial"
   });
 
+  fontSize = new formattingSettings.NumUpDown({
+    name: "fontSize",
+    displayName: "Tamaño de fuente",
+    value: 12,
+    options: {
+      minValue: { type: powerbi.visuals.ValidatorType.Min, value: 9 },
+      maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 24 }
+    }
+  });
+
   showLog = new formattingSettings.ToggleSwitch({
     name: "showLog",
-    displayName: "Mostrar Registro de Actividad",
+    displayName: "Registro de actividad",
+    description: "Muestra eventos de filtrado y sincronización para diagnóstico.",
     value: false
   });
 
@@ -56,99 +50,91 @@ class GeneralSettingsCard extends formattingSettings.SimpleCard {
   ];
 }
 
-// Navigation Settings Card
 class NavigationSettingsCard extends formattingSettings.SimpleCard {
   name: string = "navigation";
-  displayName: string = "Navigation Options";
-
-  enableDateInputs = new formattingSettings.ToggleSwitch({
-    name: "enableDateInputs",
-    displayName: "Enable Date Input Fields",
-    value: false
-  });
+  displayName: string = "Controles y navegación";
 
   enableMonthNavigation = new formattingSettings.ToggleSwitch({
     name: "enableMonthNavigation",
-    displayName: "Enable Month Navigation",
+    displayName: "Barra de navegación de períodos",
     value: true
   });
 
-  showGranularityYear = new formattingSettings.ToggleSwitch({
-    name: "showGranularityYear",
-    displayName: "Show 'Y' (Year) Option",
-    value: true
-  });
-
-  showGranularityHalfYear = new formattingSettings.ToggleSwitch({
-    name: "showGranularityHalfYear",
-    displayName: "Show 'H' (Half-Year) Option",
-    value: true
-  });
-
-  showGranularityQuarter = new formattingSettings.ToggleSwitch({
-    name: "showGranularityQuarter",
-    displayName: "Show 'Q' (Quarter) Option",
-    value: true
-  });
-
-  showGranularityMonth = new formattingSettings.ToggleSwitch({
-    name: "showGranularityMonth",
-    displayName: "Show 'M' (Month) Option",
-    value: true
-  });
-
-  showGranularityDay = new formattingSettings.ToggleSwitch({
-    name: "showGranularityDay",
-    displayName: "Show 'D' (Day) Option",
-    value: true
-  });
-
-  showMonthSelectionBadge = new formattingSettings.ToggleSwitch({
-    name: "showMonthSelectionBadge",
-    displayName: "Show Month Selection Count Badge",
+  enableDateInputs = new formattingSettings.ToggleSwitch({
+    name: "enableDateInputs",
+    displayName: "Campos manuales desde / hasta",
     value: false
   });
 
   showFilterStatus = new formattingSettings.ToggleSwitch({
     name: "showFilterStatus",
-    displayName: "Show Filter Status",
-    description: "Muestra el estado del filtro debajo del selector de período.",
+    displayName: "Mostrar estado del filtro",
+    description: "Muestra el rango activo debajo de la barra principal.",
+    value: true
+  });
+
+  showGranularityYear = new formattingSettings.ToggleSwitch({
+    name: "showGranularityYear",
+    displayName: "Opción Año (Y)",
+    value: true
+  });
+
+  showGranularityHalfYear = new formattingSettings.ToggleSwitch({
+    name: "showGranularityHalfYear",
+    displayName: "Opción Semestre (H)",
+    value: true
+  });
+
+  showGranularityQuarter = new formattingSettings.ToggleSwitch({
+    name: "showGranularityQuarter",
+    displayName: "Opción Trimestre (Q)",
+    value: true
+  });
+
+  showGranularityMonth = new formattingSettings.ToggleSwitch({
+    name: "showGranularityMonth",
+    displayName: "Opción Mes (M)",
+    value: true
+  });
+
+  showGranularityDay = new formattingSettings.ToggleSwitch({
+    name: "showGranularityDay",
+    displayName: "Opción Día (D)",
     value: true
   });
 
   slices: formattingSettings.Slice[] = [
-    this.enableDateInputs,
     this.enableMonthNavigation,
+    this.enableDateInputs,
+    this.showFilterStatus,
     this.showGranularityYear,
     this.showGranularityHalfYear,
     this.showGranularityQuarter,
     this.showGranularityMonth,
-    this.showGranularityDay,
-    this.showMonthSelectionBadge,
-    this.showFilterStatus
+    this.showGranularityDay
   ];
 }
 
-// Presets Settings Card
 class PresetsSettingsCard extends formattingSettings.SimpleCard {
   name: string = "presets";
-  displayName: string = "Preset Filters";
+  displayName: string = "Accesos rápidos y acento";
 
   showThisPeriod = new formattingSettings.ToggleSwitch({
     name: "showThisPeriod",
-    displayName: "Show 'This Period' (CP)",
+    displayName: "Mostrar período actual (CP)",
     value: true
   });
 
   showPrevPeriod = new formattingSettings.ToggleSwitch({
     name: "showPrevPeriod",
-    displayName: "Show 'Previous Period' (PP)",
+    displayName: "Mostrar período anterior (PP)",
     value: true
   });
 
   periodContrastColor = new formattingSettings.ColorPicker({
     name: "periodContrastColor",
-    displayName: "Color de Botones CP/PP",
+    displayName: "Color de acento",
+    description: "Color principal aplicado a CP/PP, granularidad activa y calendario.",
     value: { value: "#2563EB" }
   });
 
@@ -159,33 +145,32 @@ class PresetsSettingsCard extends formattingSettings.SimpleCard {
   ];
 }
 
-// Default View Settings Card
 class DefaultViewSettingsCard extends formattingSettings.SimpleCard {
   name: string = "defaultView";
-  displayName: string = "Vista Inicial";
+  displayName: string = "Vista inicial";
 
   defaultPreset = new formattingSettings.ItemDropdown({
     name: "defaultPreset",
-    displayName: "Preset Inicial",
-    description: "Filtro que se aplica automáticamente la primera vez que se usa el visual (si el reporte no trae ya un filtro guardado).",
-    value: { value: "", displayName: "Ninguno" },
+    displayName: "Filtro inicial",
+    description: "Se aplica al abrir el informe solo si no existe ya un filtro guardado o sincronizado.",
+    value: { value: "", displayName: "Ninguno (todo el período)" },
     items: [
-      { value: "", displayName: "Ninguno" },
-      { value: "thisPeriod", displayName: "Este Período (CP)" },
-      { value: "prevPeriod", displayName: "Período Anterior (PP)" }
+      { value: "", displayName: "Ninguno (todo el período)" },
+      { value: "thisPeriod", displayName: "Período actual (CP)" },
+      { value: "prevPeriod", displayName: "Período anterior (PP)" }
     ]
   });
 
   defaultGranularity = new formattingSettings.ItemDropdown({
     name: "defaultGranularity",
-    displayName: "Granularidad Inicial",
-    value: { value: "M", displayName: "Mes" },
+    displayName: "Granularidad inicial",
+    value: { value: "M", displayName: "Mes (M)" },
     items: [
-      { value: "Y", displayName: "Año" },
-      { value: "H", displayName: "Semestre" },
-      { value: "Q", displayName: "Trimestre" },
-      { value: "M", displayName: "Mes" },
-      { value: "D", displayName: "Día" }
+      { value: "Y", displayName: "Año (Y)" },
+      { value: "H", displayName: "Semestre (H)" },
+      { value: "Q", displayName: "Trimestre (Q)" },
+      { value: "M", displayName: "Mes (M)" },
+      { value: "D", displayName: "Día (D)" }
     ]
   });
 
@@ -195,23 +180,22 @@ class DefaultViewSettingsCard extends formattingSettings.SimpleCard {
   ];
 }
 
-// Restrictions Settings Card
 class RestrictionsSettingsCard extends formattingSettings.SimpleCard {
   name: string = "restrictions";
-  displayName: string = "Date Restrictions";
+  displayName: string = "Límites de fecha";
 
   minDate = new formattingSettings.TextInput({
     name: "minDate",
-    displayName: "Minimum Date",
-    description: "Format must be exactly YYYY-MM-DD (e.g. 2026-01-31). Leave empty for no minimum.",
+    displayName: "Fecha mínima (inclusiva)",
+    description: "Formato YYYY-MM-DD (ej. 2024-01-01). Vacío = sin límite inferior.",
     value: "",
     placeholder: "YYYY-MM-DD"
   });
 
   maxDate = new formattingSettings.TextInput({
     name: "maxDate",
-    displayName: "Maximum Date",
-    description: "Exclusive: enter the day AFTER the last day you want to allow (e.g. 2030-01-01 allows data through 2029-12-31). Format YYYY-MM-DD. Leave empty for no maximum.",
+    displayName: "Fecha máxima (exclusiva)",
+    description: "Día siguiente al último permitido (ej. 2030-01-01 permite hasta 2029-12-31). Vacío = sin límite superior.",
     value: "",
     placeholder: "YYYY-MM-DD (exclusivo)"
   });
@@ -222,7 +206,6 @@ class RestrictionsSettingsCard extends formattingSettings.SimpleCard {
   ];
 }
 
-// Main Formatting Settings Model
 export class DateXFormattingSettingsModel extends formattingSettings.Model {
   generalCard = new GeneralSettingsCard();
   navigationCard = new NavigationSettingsCard();

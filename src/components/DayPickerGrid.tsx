@@ -1,5 +1,5 @@
 import * as React from "react";
-import { isSameDay } from "../utils/dateHelpers";
+import { isSameDay, toStartOfDay, toEndOfDay } from "../core/presets";
 
 export interface DayPickerGridProps {
   selectedDate?: Date;
@@ -7,141 +7,122 @@ export interface DayPickerGridProps {
   initialDate?: Date;
   minDate?: Date;
   maxDate?: Date;
+  locale?: string;
 }
+
+const WEEK_HEADERS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 
 export const DayPickerGrid: React.FC<DayPickerGridProps> = ({
   selectedDate,
   onSelectDate,
   initialDate,
   minDate,
-  maxDate
+  maxDate,
+  locale = "es-CL"
 }) => {
-  const [viewDate, setViewDate] = React.useState<Date>(
-    selectedDate || initialDate || new Date()
-  );
-
-  const today = new Date();
-
-  const handlePrevMonth = () => {
-    setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() - 1, 1));
-  };
-
-  const handleNextMonth = () => {
-    setViewDate(prev => new Date(prev.getFullYear(), prev.getMonth() + 1, 1));
-  };
+  const today = React.useMemo(() => toStartOfDay(new Date()), []);
+  const [viewDate, setViewDate] = React.useState<Date>(selectedDate || initialDate || today);
 
   const year = viewDate.getFullYear();
   const month = viewDate.getMonth();
 
-  // First day of current month (0 = Sun, 1 = Mon, ..., 6 = Sat)
-  const firstDayOfWeek = new Date(year, month, 1).getDay();
-  // Number of days in current month
+  // Monday-first offset: Mon=0 .. Sun=6
+  const firstDayOfWeek = (new Date(year, month, 1).getDay() + 6) % 7;
   const daysInMonth = new Date(year, month + 1, 0).getDate();
-  // Days in previous month
   const daysInPrevMonth = new Date(year, month, 0).getDate();
 
   const days: { date: Date; isCurrentMonth: boolean }[] = [];
-
-  // Previous month trailing days
   for (let i = firstDayOfWeek - 1; i >= 0; i--) {
-    const d = new Date(year, month - 1, daysInPrevMonth - i);
-    days.push({ date: d, isCurrentMonth: false });
+    days.push({ date: new Date(year, month - 1, daysInPrevMonth - i), isCurrentMonth: false });
   }
-
-  // Current month days
   for (let i = 1; i <= daysInMonth; i++) {
-    const d = new Date(year, month, i);
-    days.push({ date: d, isCurrentMonth: true });
+    days.push({ date: new Date(year, month, i), isCurrentMonth: true });
+  }
+  const remaining = 42 - days.length;
+  for (let i = 1; i <= remaining; i++) {
+    days.push({ date: new Date(year, month + 1, i), isCurrentMonth: false });
   }
 
-  // Next month leading days to complete week (42 cells total for 6 rows)
-  const remainingCells = 42 - days.length;
-  for (let i = 1; i <= remainingCells; i++) {
-    const d = new Date(year, month + 1, i);
-    days.push({ date: d, isCurrentMonth: false });
-  }
+  const prevMonthEnd = toEndOfDay(new Date(year, month, 0));
+  const nextMonthStart = toStartOfDay(new Date(year, month + 1, 1));
+  const prevDisabled = Boolean(minDate && prevMonthEnd < minDate);
+  const nextDisabled = Boolean(maxDate && nextMonthStart > maxDate);
+  const todayDisabled = Boolean((minDate && toEndOfDay(today) < minDate) || (maxDate && today > maxDate));
 
-  const monthLabel = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric' }).format(viewDate);
+  const monthLabel = new Intl.DateTimeFormat(locale, { month: "long", year: "numeric" }).format(viewDate);
 
-  const weekHeaders = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
+  const handleJumpToday = () => {
+    setViewDate(today);
+    onSelectDate(today);
+  };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, userSelect: 'none' }}>
-      {/* Month Navigation Header */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '2px 4px' }}>
+    <div>
+      <div className="dx-nav-bar">
         <button
           type="button"
-          onClick={handlePrevMonth}
-          style={{
-            border: '1px solid #E0E0E0',
-            borderRadius: 4,
-            background: '#F8F8F8',
-            color: '#555555',
-            padding: '0.15em 0.6em',
-            cursor: 'pointer',
-            fontSize: '0.85em'
-          }}
+          className="dx-nav-icon-btn"
+          onClick={() => setViewDate(new Date(year, month - 1, 1))}
+          disabled={prevDisabled}
+          aria-label="Mes anterior"
         >
           ‹
         </button>
-        <span style={{ fontWeight: 600, fontSize: '1em', textTransform: 'capitalize' }}>
-          {monthLabel}
-        </span>
-        <button
-          type="button"
-          onClick={handleNextMonth}
-          style={{
-            border: '1px solid #E0E0E0',
-            borderRadius: 4,
-            background: '#F8F8F8',
-            color: '#555555',
-            padding: '0.15em 0.6em',
-            cursor: 'pointer',
-            fontSize: '0.85em'
-          }}
-        >
-          ›
-        </button>
+
+        <span className="dx-nav-bar__label">{monthLabel}</span>
+
+        <div className="dx-nav-bar__actions">
+          {!todayDisabled && (
+            <button
+              type="button"
+              className="dx-today-btn"
+              onClick={handleJumpToday}
+              title="Seleccionar hoy"
+            >
+              Hoy
+            </button>
+          )}
+          <button
+            type="button"
+            className="dx-nav-icon-btn"
+            onClick={() => setViewDate(new Date(year, month + 1, 1))}
+            disabled={nextDisabled}
+            aria-label="Mes siguiente"
+          >
+            ›
+          </button>
+        </div>
       </div>
 
-      {/* Weekday headers */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', textAlign: 'center', gap: 2 }}>
-        {weekHeaders.map(wh => (
-          <div key={wh} style={{ fontSize: '0.8em', fontWeight: 600, color: '#888888', padding: '2px 0' }}>
-            {wh}
-          </div>
+      <div className="dx-grid-weekdays">
+        {WEEK_HEADERS.map(wh => (
+          <div key={wh} className="dx-weekday">{wh}</div>
         ))}
       </div>
 
-      {/* Days Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 2 }}>
+      <div className="dx-grid-days">
         {days.map(({ date, isCurrentMonth }, idx) => {
-          const isSelected = selectedDate ? isSameDay(date, selectedDate) : false;
+          const isSelected = Boolean(selectedDate && isSameDay(date, selectedDate));
           const isToday = isSameDay(date, today);
-          const isDisabled = (minDate && date < minDate) || (maxDate && date > maxDate);
+          const isDisabled = Boolean((minDate && toEndOfDay(date) < minDate) || (maxDate && date > maxDate));
+          const cls = [
+            "dx-cell",
+            "dx-cell--day",
+            !isCurrentMonth ? "dx-cell--outside" : "",
+            isSelected ? "dx-cell--selected" : "",
+            isToday && !isSelected ? "dx-cell--today" : ""
+          ]
+            .filter(Boolean)
+            .join(" ");
 
           return (
             <button
               key={idx}
               type="button"
-              onClick={() => !isDisabled && onSelectDate(date)}
+              className={cls}
+              onClick={() => onSelectDate(date)}
               disabled={isDisabled}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                aspectRatio: '1',
-                borderRadius: 4,
-                border: isToday && !isSelected ? '1px solid #007AFF' : '1px solid transparent',
-                backgroundColor: isSelected ? '#007AFF' : (isCurrentMonth ? '#FAFAFA' : '#F2F2F7'),
-                color: isSelected ? '#FFFFFF' : (isCurrentMonth ? '#333333' : '#AAAAAA'),
-                fontWeight: isToday || isSelected ? 700 : 400,
-                fontSize: '0.85em',
-                cursor: isDisabled ? 'not-allowed' : 'pointer',
-                opacity: isDisabled ? 0.3 : 1,
-                transition: 'all 0.1s ease',
-                outline: 'none'
-              }}
+              aria-pressed={isSelected}
             >
               {date.getDate()}
             </button>

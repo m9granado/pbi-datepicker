@@ -4,8 +4,8 @@
     "displayName": "DateX",
     "guid": "pbiDatePickerPopupCF01",
     "visualClassName": "Visual",
-    "version": "2.9.19.0",
-    "description": "DateX: Selector de rango de fechas con presets",
+    "version": "3.0.5.0",
+    "description": "DateX: Selector compacto de períodos y rangos de fecha para Power BI",
     "supportUrl": "https://support.example.com",
     "gitHubUrl": ""
   },

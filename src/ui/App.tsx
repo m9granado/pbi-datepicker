@@ -1,17 +1,24 @@
 import * as React from "react";
 import powerbi from "powerbi-visuals-api";
 import { ColumnTarget } from "../core/filters";
+import { CalendarGranularity } from "../core/presets";
+import { SyncedDateRange } from "../core/sync";
 import { useDateFilter } from "../hooks/useDateFilter";
-import { PresetId } from "../core/presets";
-import {
-  DateInputs,
-  PresetButtons,
-  MonthSelector,
-  ActivityLog,
-  FilterBadge,
-  GranularityMode
-} from "../components";
-import { getDisplayToDate } from "../utils/dateHelpers";
+import { DateInputs, MonthSelector, ActivityLog, FilterBadge } from "../components";
+
+export interface VisualTheme {
+  isHighContrast: boolean;
+  accent: string;
+  accentFg: string;
+  accentSoft: string;
+  accentBorder: string;
+  fg: string;
+  fgMuted: string;
+  surface: string;
+  surfaceSubtle: string;
+  border: string;
+  borderSubtle: string;
+}
 
 export interface AppProps {
   host: powerbi.extensibility.visual.IVisualHost;
@@ -21,10 +28,12 @@ export interface AppProps {
   targetDiagnostic?: string;
   isAutoDateTimeVariation?: boolean;
   rawColumnName?: string;
-  syncedRange?: { from: Date; to: Date; key: string };
+  syncedRange?: SyncedDateRange;
   defaultPresetId?: string;
   defaultGranularity?: string;
-  mode: "filter" | "highlight";
+  locale: string;
+  allowInteractions: boolean;
+  theme: VisualTheme;
   showLog?: boolean;
   fontSize?: number;
   fontFamily?: string;
@@ -32,7 +41,6 @@ export interface AppProps {
   viewportWidth?: number;
   showThisPeriod?: boolean;
   showPrevPeriod?: boolean;
-  periodContrastColor?: string;
   enableDateInputs?: boolean;
   enableMonthNavigation?: boolean;
   showGranularityYear?: boolean;
@@ -40,33 +48,48 @@ export interface AppProps {
   showGranularityQuarter?: boolean;
   showGranularityMonth?: boolean;
   showGranularityDay?: boolean;
-  showMonthSelectionBadge?: boolean;
   showFilterStatus?: boolean;
 }
 
-// Picks a sensible active granularity when the current one has been hidden
-// via the format pane (e.g. user turns off "M" but state still says "M").
-// Prefers Month, then Year, then Day, since Month is the most common default.
 const resolveGranularity = (
-  current: GranularityMode | undefined,
-  showYear: boolean,
-  showHalfYear: boolean,
-  showQuarter: boolean,
-  showMonth: boolean,
-  showDay: boolean
-): GranularityMode => {
-  const visible: Record<GranularityMode, boolean> = { Y: showYear, H: showHalfYear, Q: showQuarter, M: showMonth, D: showDay };
+  current: CalendarGranularity | undefined,
+  visible: Record<CalendarGranularity, boolean>
+): CalendarGranularity => {
   if (current && visible[current]) return current;
-  if (showMonth) return "M";
-  if (showYear) return "Y";
-  if (showHalfYear) return "H";
-  if (showQuarter) return "Q";
-  if (showDay) return "D";
-  return "M";
+  const fallbackOrder: CalendarGranularity[] = ["M", "Y", "H", "Q", "D"];
+  return fallbackOrder.find(g => visible[g]) || "M";
 };
+
+export function themeToCssVars(
+  theme: VisualTheme,
+  fontSize: number,
+  fontFamily?: string,
+  compactControl?: boolean
+): React.CSSProperties {
+  const controlHeight = compactControl
+    ? Math.max(20, Math.round(fontSize * 1.85))
+    : Math.max(22, Math.round(fontSize * 2.0));
+
+  return {
+    "--dx-accent": theme.accent,
+    "--dx-accent-fg": theme.accentFg,
+    "--dx-accent-soft": theme.accentSoft,
+    "--dx-accent-border": theme.accentBorder,
+    "--dx-fg": theme.fg,
+    "--dx-fg-muted": theme.fgMuted,
+    "--dx-surface": theme.surface,
+    "--dx-surface-subtle": theme.surfaceSubtle,
+    "--dx-border": theme.border,
+    "--dx-border-subtle": theme.borderSubtle,
+    "--dx-font": fontFamily || "'Segoe UI', wf_segoe-ui_normal, helvetica, arial, sans-serif",
+    "--dx-font-size": `${fontSize}px`,
+    "--dx-control-h": `${controlHeight}px`
+  } as React.CSSProperties;
+}
 
 export const App: React.FC<AppProps> = (props) => {
   const {
+    host,
     target,
     targetDiagnostic,
     isAutoDateTimeVariation,
@@ -74,23 +97,26 @@ export const App: React.FC<AppProps> = (props) => {
     syncedRange,
     defaultPresetId,
     defaultGranularity,
+    locale,
+    allowInteractions,
+    theme,
     minDate,
     maxDate,
     showLog,
-    fontSize, 
+    fontSize,
     fontFamily,
-    enableDateInputs,
-    enableMonthNavigation,
+    viewportHeight = 300,
+    viewportWidth = 400,
+    enableDateInputs = false,
+    enableMonthNavigation = true,
     showGranularityYear = true,
     showGranularityHalfYear = true,
     showGranularityQuarter = true,
     showGranularityMonth = true,
     showGranularityDay = true,
-    showMonthSelectionBadge,
     showFilterStatus = true,
     showThisPeriod = true,
-    showPrevPeriod = true,
-    periodContrastColor
+    showPrevPeriod = true
   } = props;
 
   const {
@@ -99,17 +125,16 @@ export const App: React.FC<AppProps> = (props) => {
     setDateRange,
     applyPreset,
     clearFilter,
-    navigateMonth,
     navigatePeriod,
     navigateYear,
     setGranularityMode,
-    applyMonthsFromDialog,
     applyPeriodResultFromDialog
   } = useDateFilter({
-    host: props.host,
+    host,
     target,
     minDate,
     maxDate,
+    locale,
     showLog,
     targetDiagnostic,
     syncedRange,
@@ -117,47 +142,42 @@ export const App: React.FC<AppProps> = (props) => {
     defaultGranularity
   });
 
-  // Handle date input changes with auto-swap support
-  const handleFromChange = (date?: Date) => {
-    setDateRange(date, state.to);
-  };
+  const effectiveGranularity = resolveGranularity(state.granularity, {
+    Y: showGranularityYear,
+    H: showGranularityHalfYear,
+    Q: showGranularityQuarter,
+    M: showGranularityMonth,
+    D: showGranularityDay
+  });
 
-  const handleToChange = (date?: Date) => {
-    setDateRange(state.from, date);
-  };
+  const isCompact = viewportHeight <= 56;
+  const isNarrow = viewportWidth < 290;
+  const baseFontSize = fontSize && fontSize > 0 ? fontSize : 11;
+  const effectiveFontSize = isNarrow && baseFontSize > 11 ? 11 : baseFontSize;
+  const themeVars = themeToCssVars(theme, effectiveFontSize, fontFamily, isCompact || isNarrow);
 
-  // Get display date for "to" field (handles "today" logic)
-  const displayToDate = getDisplayToDate(state.to, state.presetId);
-
-  const effectiveGranularity = resolveGranularity(state.granularity, showGranularityYear, showGranularityHalfYear, showGranularityQuarter, showGranularityMonth, showGranularityDay);
-
-  // Container styles: transparent background so Power BI background shines through
-  const containerStyle: React.CSSProperties = {
-    fontSize: fontSize && fontSize > 0 ? `${fontSize}px` : '12px',
-    fontFamily: fontFamily || 'Segoe UI, sans-serif',
-    background: 'transparent',
-    color: 'inherit',
-    width: '100%',
-    boxSizing: 'border-box'
-  };
+  const rootClassName = [
+    "dx-root",
+    isCompact ? "dx-compact" : "",
+    isNarrow ? "dx-narrow" : "",
+    theme.isHighContrast ? "dx-hc" : ""
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   if (isAutoDateTimeVariation) {
     return (
-      <div className="pbi-datepicker card datex-alert-container" style={containerStyle}>
-        <div className="datex-alert-card warning">
-          <div className="datex-alert-icon">⚠️</div>
-          <div className="datex-alert-title">Jerarquía de fecha automática detectada</div>
-          <div className="datex-alert-message">
-            DateX requiere una <strong>columna de fecha directa</strong> para que el filtrado funcione correctamente en todo el informe.
-          </div>
-          <div className="datex-alert-steps">
-            <div className="datex-alert-steps-title">¿Cómo activarlo en 2 clics?</div>
-            <ol>
-              <li>En el panel de configuración de este visual (campo <strong>Date</strong>), haz clic en la flecha <strong>▼</strong>.</li>
-              <li>Cambia de <strong>"Jerarquía de fechas"</strong> a <strong>"{rawColumnName || 'Date'}"</strong>.</li>
-              <li>(Opcional) O haz clic derecho en tu tabla $\rightarrow$ <em>Marcar como tabla de fechas</em>.</li>
-            </ol>
-          </div>
+      <div className={`${rootClassName} dx-alert-wrap`} style={themeVars}>
+        <div className="dx-alert dx-alert--warning" role="alert">
+          <div className="dx-alert__head">Jerarquía automática detectada</div>
+          <p className="dx-alert__msg">
+            DateX necesita una <strong>columna de fecha directa</strong> para filtrar el informe correctamente.
+          </p>
+          <ol className="dx-alert__steps">
+            <li>En el campo <strong>Date</strong> del visual, haz clic en <strong>▾</strong>.</li>
+            <li>Cambia de <em>Jerarquía de fechas</em> a <strong>{rawColumnName || "Date"}</strong>.</li>
+            <li>Opcional: marca la tabla calendario como <em>Tabla de fechas</em> → evita jerarquías automáticas.</li>
+          </ol>
         </div>
         {showLog && <ActivityLog logs={logs} />}
       </div>
@@ -166,47 +186,49 @@ export const App: React.FC<AppProps> = (props) => {
 
   if (!target) {
     return (
-      <div className="pbi-datepicker card datex-alert-container" style={containerStyle}>
-        <div className="datex-alert-card info">
-          <div className="datex-alert-icon">📅</div>
-          <div className="datex-alert-title">DateX Date Picker</div>
-          <div className="datex-alert-message">
+      <div className={`${rootClassName} dx-alert-wrap`} style={themeVars}>
+        <div className="dx-alert dx-alert--info" role="status">
+          <div className="dx-alert__head">DateX</div>
+          <p className="dx-alert__msg">
             {targetDiagnostic || (
-              <>Arrastra una columna de fecha directa (ej. <code>[Date]</code> o <code>[Fecha]</code>) al rol <strong>Date</strong> para activar el filtrado.</>
+              <>Arrastra una columna de fecha (ej. <code>[Date]</code>) al campo <strong>Date</strong> para activar el selector.</>
             )}
-          </div>
+          </p>
         </div>
         {showLog && <ActivityLog logs={logs} />}
       </div>
     );
   }
 
-  return (
-    <div className="pbi-datepicker card" style={containerStyle}>
+  const isDisabled = !allowInteractions;
+  const hasActiveFilter = Boolean(state.from || state.to);
 
-      {/* Date Range Inputs */}
+  return (
+    <div className={rootClassName} style={themeVars}>
       {enableDateInputs && (
         <DateInputs
           from={state.from}
-          to={displayToDate}
+          to={state.to}
           minDate={minDate}
           maxDate={maxDate}
-          onFromChange={handleFromChange}
-          onToChange={handleToChange}
+          disabled={isDisabled}
+          onRangeChange={setDateRange}
           onClear={clearFilter}
         />
       )}
 
-      {/* Month Navigation & Multi-Month Selector with Y/M/D Granularity */}
       {enableMonthNavigation && (
         <MonthSelector
-          host={props.host}
+          host={host}
           navMonth={state.navMonth}
           from={state.from}
           to={state.to}
           minDate={minDate}
           maxDate={maxDate}
-          fontSize={fontSize}
+          locale={locale}
+          fontSize={baseFontSize}
+          fontFamily={fontFamily}
+          theme={theme}
           granularity={effectiveGranularity}
           showGranularityYear={showGranularityYear}
           showGranularityHalfYear={showGranularityHalfYear}
@@ -216,36 +238,29 @@ export const App: React.FC<AppProps> = (props) => {
           activePresetId={state.presetId}
           showThisPeriod={showThisPeriod}
           showPrevPeriod={showPrevPeriod}
-          periodContrastColor={periodContrastColor}
+          showInlineClear={hasActiveFilter && !showFilterStatus && !enableDateInputs}
+          disabled={isDisabled}
           onPresetClick={(presetId) => applyPreset(presetId, effectiveGranularity)}
           onGranularityChange={setGranularityMode}
           onNavigatePeriod={(dir) => navigatePeriod(dir, effectiveGranularity)}
           onNavigateYear={(dir) => navigateYear(dir, effectiveGranularity)}
-          selectedMonths={state.selectedMonths}
-          showSelectionBadge={showMonthSelectionBadge}
-          disabled={!target}
-          onPrevMonth={() => navigateMonth(-1)}
-          onNextMonth={() => navigateMonth(1)}
-          onMonthsSelected={applyMonthsFromDialog}
+          onClear={clearFilter}
           onPeriodResultSelected={applyPeriodResultFromDialog}
-          monthsBack={36}
-          monthsForward={6}
         />
       )}
 
-      {showFilterStatus && <FilterBadge
-        mode={state.mode}
-        from={state.from}
-        to={state.to}
-        presetLabel={state.presetId === "thisPeriod" ? "Este período" : state.presetId === "prevPeriod" ? "Período anterior" : undefined}
-        selectedMonthsCount={state.selectedMonths?.length}
-        onClear={clearFilter}
-        fontSize={fontSize}
-      />}
+      {showFilterStatus && (
+        <FilterBadge
+          from={state.from}
+          to={state.to}
+          presetId={state.presetId}
+          locale={locale}
+          disabled={isDisabled}
+          onClear={clearFilter}
+        />
+      )}
 
-      {/* Activity Log */}
       {showLog && <ActivityLog logs={logs} />}
-
     </div>
   );
 };

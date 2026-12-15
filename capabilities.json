@@ -8,13 +8,20 @@
   ],
   "dataViewMappings": [
     {
+      "conditions": [
+        {
+          "date": {
+            "max": 1
+          }
+        }
+      ],
       "categorical": {
         "categories": {
           "for": {
             "in": "date"
           },
           "dataReductionAlgorithm": {
-            "sample": {
+            "top": {
               "count": 30000
             }
           }
@@ -23,6 +30,9 @@
     }
   ],
   "supportsSynchronizingFilterState": true,
+  "supportsKeyboardFocus": true,
+  "supportsLandingPage": true,
+  "supportsEmptyDataView": true,
   "objects": {
     "general": {
       "properties": {

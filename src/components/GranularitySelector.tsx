@@ -1,53 +1,26 @@
 import * as React from "react";
+import { CalendarGranularity } from "../core/presets";
 
-export type GranularityMode = "Y" | "H" | "Q" | "M" | "D";
+export type GranularityMode = CalendarGranularity;
 
 export interface GranularitySelectorProps {
-  activeMode: GranularityMode;
-  onModeChange: (mode: GranularityMode) => void;
+  activeMode: CalendarGranularity;
+  onModeChange: (mode: CalendarGranularity) => void;
   disabled?: boolean;
   showYear?: boolean;
   showHalfYear?: boolean;
   showQuarter?: boolean;
   showMonth?: boolean;
   showDay?: boolean;
-  fontSize?: number;
 }
 
-const styles: { [key: string]: React.CSSProperties } = {
-  container: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    backgroundColor: '#F2F2F7',
-    borderRadius: '6px',
-    padding: '2px',
-    gap: '2px',
-    border: '1px solid #E5E5EA',
-    userSelect: 'none'
-  },
-  button: {
-    display: 'inline-flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: '4px',
-    border: 'none',
-    background: 'transparent',
-    color: '#666666',
-    fontWeight: 600,
-    cursor: 'pointer',
-    transition: 'all 0.15s ease-in-out',
-    outline: 'none'
-  },
-  buttonActive: {
-    backgroundColor: '#007AFF',
-    color: '#FFFFFF',
-    boxShadow: '0 1px 3px rgba(0, 122, 255, 0.3)'
-  },
-  buttonDisabled: {
-    opacity: 0.4,
-    cursor: 'not-allowed'
-  }
-};
+const OPTIONS: { id: CalendarGranularity; label: string; title: string }[] = [
+  { id: "Y", label: "Y", title: "Año" },
+  { id: "H", label: "H", title: "Semestre (H1/H2)" },
+  { id: "Q", label: "Q", title: "Trimestre (Q1–Q4)" },
+  { id: "M", label: "M", title: "Mes" },
+  { id: "D", label: "D", title: "Día" }
+];
 
 export const GranularitySelector: React.FC<GranularitySelectorProps> = React.memo(({
   activeMode,
@@ -57,50 +30,32 @@ export const GranularitySelector: React.FC<GranularitySelectorProps> = React.mem
   showHalfYear = true,
   showQuarter = true,
   showMonth = true,
-  showDay = true,
-  fontSize
+  showDay = true
 }) => {
-  const allModes: { id: GranularityMode; label: string; tooltip: string; visible: boolean }[] = [
-    { id: "Y", label: "Y", tooltip: "Navegar por Años (Year)", visible: showYear },
-    { id: "H", label: "H", tooltip: "Navegar por Semestres (H1/H2)", visible: showHalfYear },
-    { id: "Q", label: "Q", tooltip: "Navegar por Trimestres (Q1-Q4)", visible: showQuarter },
-    { id: "M", label: "M", tooltip: "Navegar por Meses (Month)", visible: showMonth },
-    { id: "D", label: "D", tooltip: "Navegar por Días (Day)", visible: showDay }
-  ];
-  const modes = allModes.filter(m => m.visible);
+  const visibility: Record<CalendarGranularity, boolean> = {
+    Y: showYear,
+    H: showHalfYear,
+    Q: showQuarter,
+    M: showMonth,
+    D: showDay
+  };
 
-  // Nothing to choose between - no point showing a single-option radio group.
+  const modes = OPTIONS.filter(opt => visibility[opt.id]);
   if (modes.length <= 1) return null;
 
-  // Native <button> elements don't reliably inherit font-size from ancestors
-  // across hosts (Power BI's own canvas styles can win over CSS em/rem
-  // inheritance on form controls) - compute explicit px from the configured
-  // base size instead of relying on the cascade.
-  const baseSize = fontSize && fontSize > 0 ? fontSize : 12;
-  const sizePx = Math.round(baseSize * 1.6);
-
   return (
-    <div style={styles.container} role="radiogroup" aria-label="Granularidad de navegación">
+    <div className="dx-segmented" role="radiogroup" aria-label="Granularidad de período">
       {modes.map(mode => {
         const isActive = activeMode === mode.id;
-        const btnStyle: React.CSSProperties = {
-          ...styles.button,
-          width: `${sizePx}px`,
-          height: `${sizePx}px`,
-          fontFamily: 'inherit',
-          fontSize: `${Math.round(baseSize * 0.65)}px`,
-          ...(isActive ? styles.buttonActive : {}),
-          ...(disabled ? styles.buttonDisabled : {})
-        };
-
         return (
           <button
             key={mode.id}
             type="button"
-            style={btnStyle}
-            onClick={() => !disabled && onModeChange(mode.id)}
+            className={`dx-seg-btn${isActive ? " dx-seg-btn--active" : ""}`}
+            onClick={() => onModeChange(mode.id)}
             disabled={disabled}
-            title={mode.tooltip}
+            title={`Ver por ${mode.title}`}
+            aria-label={`Ver por ${mode.title}`}
             aria-checked={isActive}
             role="radio"
           >
@@ -112,4 +67,4 @@ export const GranularitySelector: React.FC<GranularitySelectorProps> = React.mem
   );
 });
 
-GranularitySelector.displayName = 'GranularitySelector';
+GranularitySelector.displayName = "GranularitySelector";
